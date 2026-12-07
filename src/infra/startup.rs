@@ -26,6 +26,14 @@ impl StartupSource {
     }
 
     pub fn requires_admin(self) -> bool {
+        match self {
+            Self::MachineRegistry => true,
+            Self::CommonFolder => cfg!(windows),
+            Self::UserRegistry | Self::UserFolder => false,
+        }
+    }
+
+    pub fn is_system(self) -> bool {
         matches!(self, Self::MachineRegistry | Self::CommonFolder)
     }
 
@@ -207,6 +215,122 @@ pub fn encode_startup_approved_bytes(enabled: bool) -> [u8; 12] {
 
 pub fn collect_startup_apps(icon_cache: &mut AppIconCache) -> Vec<StartupAppEntry> {
     platform::collect_startup_apps(icon_cache)
+}
+
+#[cfg(any(test, target_os = "linux"))]
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct DesktopEntry {
+    name: Option<String>,
+    exec: Option<String>,
+    icon: Option<String>,
+    hidden: bool,
+    gnome_enabled: Option<bool>,
+}
+
+/// Parses the `[Desktop Entry]` group of a freedesktop autostart file.
+#[cfg(any(test, target_os = "linux"))]
+fn parse_desktop_entry(text: &str) -> Option<DesktopEntry> {
+    let mut entry = DesktopEntry {
+        name: None,
+        exec: None,
+        icon: None,
+        hidden: false,
+        gnome_enabled: None,
+    };
+    let mut in_desktop_entry = false;
+
+    for line in text.lines() {
+        let line = line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        if line.starts_with('[') {
+            in_desktop_entry = line == "[Desktop Entry]";
+            continue;
+        }
+        if !in_desktop_entry {
+            continue;
+        }
+        let Some((key, value)) = line.split_once('=') else {
+            continue;
+        };
+        let value = value.trim();
+        match key.trim() {
+            "Name" if entry.name.is_none() => entry.name = Some(value.to_string()),
+            "Exec" if entry.exec.is_none() => entry.exec = Some(value.to_string()),
+            "Icon" if entry.icon.is_none() => entry.icon = Some(value.to_string()),
+            "Hidden" => entry.hidden = value.eq_ignore_ascii_case("true"),
+            "X-GNOME-Autostart-enabled" if !value.is_empty() => {
+                entry.gnome_enabled = Some(value.eq_ignore_ascii_case("true"));
+            }
+            _ => {}
+        }
+    }
+
+    if entry.name.is_none() && entry.exec.is_none() {
+        None
+    } else {
+        Some(entry)
+    }
+}
+
+#[cfg(any(test, target_os = "macos"))]
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct LaunchAgentEntry {
+    label: Option<String>,
+    command: Option<String>,
+    disabled: bool,
+}
+
+#[cfg(any(test, target_os = "macos"))]
+fn xml_unescape(raw: &str) -> String {
+    raw.replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", "\"")
+        .replace("&apos;", "'")
+        .replace("&amp;", "&")
+}
+
+#[cfg(any(test, target_os = "macos"))]
+fn plist_string(text: &str, key: &str) -> Option<String> {
+    let needle = format!("<key>{key}</key>");
+    let idx = text.find(&needle)? + needle.len();
+    let rest = &text[idx..];
+    let start = rest.find("<string>")? + "<string>".len();
+    let end = rest[start..].find("</string>")? + start;
+    Some(xml_unescape(&rest[start..end]))
+}
+
+#[cfg(any(test, target_os = "macos"))]
+fn plist_first_array_string(text: &str) -> Option<String> {
+    let idx = text.find("<key>ProgramArguments</key>")?;
+    let rest = &text[idx..];
+    let array = rest.find("<array>")?;
+    let rest = &rest[array..];
+    let start = rest.find("<string>")? + "<string>".len();
+    let end = rest[start..].find("</string>")? + start;
+    Some(xml_unescape(&rest[start..end]))
+}
+
+#[cfg(any(test, target_os = "macos"))]
+fn plist_bool(text: &str, key: &str) -> bool {
+    let needle = format!("<key>{key}</key>");
+    let Some(idx) = text.find(&needle) else {
+        return false;
+    };
+    let rest = &text[idx + needle.len()..];
+    rest.trim_start().starts_with("<true")
+}
+
+/// Extracts the fields Ophan needs from a launchd property list.
+#[cfg(any(test, target_os = "macos"))]
+fn parse_launch_agent_plist(text: &str) -> LaunchAgentEntry {
+    let command = plist_first_array_string(text).or_else(|| plist_string(text, "Program"));
+    LaunchAgentEntry {
+        label: plist_string(text, "Label"),
+        command,
+        disabled: plist_bool(text, "Disabled"),
+    }
 }
 
 pub fn set_startup_app_enabled(entry: &StartupAppEntry, enabled: bool) -> Result<(), String> {
@@ -551,15 +675,292 @@ mod platform {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
 mod platform {
     use super::*;
+    use std::collections::HashSet;
+    use std::path::PathBuf;
 
-    pub fn collect_startup_apps(_icon_cache: &mut AppIconCache) -> Vec<StartupAppEntry> {
-        Vec::new()
+    fn user_autostart_dir() -> Option<PathBuf> {
+        if let Ok(config) = std::env::var("XDG_CONFIG_HOME")
+            && !config.is_empty()
+        {
+            return Some(Path::new(&config).join("autostart"));
+        }
+        std::env::var("HOME")
+            .ok()
+            .filter(|home| !home.is_empty())
+            .map(|home| Path::new(&home).join(".config/autostart"))
+    }
+
+    fn read_desktop_dir(
+        dir: &Path,
+        source: StartupSource,
+        icon_cache: &mut AppIconCache,
+        seen: &mut HashSet<String>,
+        out: &mut Vec<StartupAppEntry>,
+    ) {
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            return;
+        };
+        for item in entries.flatten() {
+            let path = item.path();
+            if path.extension().and_then(|ext| ext.to_str()) != Some("desktop") {
+                continue;
+            }
+            let Some(file_name) = path.file_name().and_then(|name| name.to_str()) else {
+                continue;
+            };
+            if !seen.insert(file_name.to_ascii_lowercase()) {
+                continue;
+            }
+            let Ok(text) = std::fs::read_to_string(&path) else {
+                continue;
+            };
+            let Some(entry) = parse_desktop_entry(&text) else {
+                continue;
+            };
+            let display_name = entry
+                .name
+                .filter(|name| !name.is_empty())
+                .unwrap_or_else(|| {
+                    path.file_stem()
+                        .and_then(|stem| stem.to_str())
+                        .unwrap_or(file_name)
+                        .to_string()
+                });
+            let command = entry.exec.unwrap_or_default();
+            let mut exe_path = extract_executable_path(&command);
+            if exe_path.is_empty() {
+                if let Some(icon) = entry.icon.filter(|icon| icon.starts_with('/')) {
+                    exe_path = icon;
+                }
+            }
+            let enabled = !entry.hidden && entry.gnome_enabled != Some(false);
+            let icon = icon_cache.get_or_extract(&exe_path);
+            let full_path = path.display().to_string();
+
+            out.push(StartupAppEntry {
+                id: full_path.clone(),
+                name: display_name,
+                reg_name: full_path,
+                command,
+                exe_path,
+                source,
+                enabled,
+                icon,
+            });
+        }
+    }
+
+    pub fn collect_startup_apps(icon_cache: &mut AppIconCache) -> Vec<StartupAppEntry> {
+        let mut out = Vec::new();
+        let mut seen = HashSet::new();
+        if let Some(user_dir) = user_autostart_dir() {
+            read_desktop_dir(
+                &user_dir,
+                StartupSource::UserFolder,
+                icon_cache,
+                &mut seen,
+                &mut out,
+            );
+        }
+        read_desktop_dir(
+            Path::new("/etc/xdg/autostart"),
+            StartupSource::CommonFolder,
+            icon_cache,
+            &mut seen,
+            &mut out,
+        );
+        out.sort_by(|a, b| a.name.to_ascii_lowercase().cmp(&b.name.to_ascii_lowercase()));
+        out
+    }
+
+    pub fn set_startup_app_enabled(entry: &StartupAppEntry, enabled: bool) -> Result<(), String> {
+        let source_path = Path::new(&entry.reg_name);
+        let file_name = source_path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .ok_or_else(|| "Startup entry has no file name".to_string())?;
+        let dest_dir =
+            user_autostart_dir().ok_or_else(|| "Cannot locate the user autostart directory".to_string())?;
+        std::fs::create_dir_all(&dest_dir)
+            .map_err(|err| format!("Failed to create {}: {err}", dest_dir.display()))?;
+
+        // Override in the user autostart directory with the core keys only.
+        let body = format!(
+            "[Desktop Entry]\nType=Application\nName={}\nExec={}\nHidden={}\nX-GNOME-Autostart-enabled={}\n",
+            entry.name,
+            entry.command,
+            if enabled { "false" } else { "true" },
+            if enabled { "true" } else { "false" },
+        );
+        let dest = dest_dir.join(file_name);
+        std::fs::write(&dest, body).map_err(|err| format!("Failed to write {}: {err}", dest.display()))
+    }
+}
+
+#[cfg(target_os = "macos")]
+mod platform {
+    use super::*;
+    use std::collections::HashSet;
+
+    fn home_dir() -> Option<std::path::PathBuf> {
+        std::env::var("HOME")
+            .ok()
+            .filter(|home| !home.is_empty())
+            .map(std::path::PathBuf::from)
+    }
+
+    fn read_launch_agent_dir(
+        dir: &Path,
+        source: StartupSource,
+        icon_cache: &mut AppIconCache,
+        seen: &mut HashSet<String>,
+        out: &mut Vec<StartupAppEntry>,
+    ) {
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            return;
+        };
+        for item in entries.flatten() {
+            let path = item.path();
+            if path.extension().and_then(|ext| ext.to_str()) != Some("plist") {
+                continue;
+            }
+            let Some(file_name) = path.file_name().and_then(|name| name.to_str()) else {
+                continue;
+            };
+            if !seen.insert(file_name.to_ascii_lowercase()) {
+                continue;
+            }
+            let Ok(text) = std::fs::read_to_string(&path) else {
+                continue;
+            };
+            let entry = parse_launch_agent_plist(&text);
+            let display_name = entry
+                .label
+                .filter(|label| !label.is_empty())
+                .unwrap_or_else(|| {
+                    path.file_stem()
+                        .and_then(|stem| stem.to_str())
+                        .unwrap_or(file_name)
+                        .to_string()
+                });
+            let command = entry.command.unwrap_or_default();
+            let exe_path = extract_executable_path(&command);
+            let icon = icon_cache.get_or_extract(&exe_path);
+            let full_path = path.display().to_string();
+
+            out.push(StartupAppEntry {
+                id: full_path.clone(),
+                name: display_name,
+                reg_name: full_path,
+                command,
+                exe_path,
+                source,
+                enabled: !entry.disabled,
+                icon,
+            });
+        }
+    }
+
+    pub fn collect_startup_apps(icon_cache: &mut AppIconCache) -> Vec<StartupAppEntry> {
+        let mut out = Vec::new();
+        let mut seen = HashSet::new();
+        if let Some(home) = home_dir() {
+            read_launch_agent_dir(
+                &home.join("Library/LaunchAgents"),
+                StartupSource::UserFolder,
+                icon_cache,
+                &mut seen,
+                &mut out,
+            );
+        }
+        read_launch_agent_dir(
+            Path::new("/Library/LaunchAgents"),
+            StartupSource::CommonFolder,
+            icon_cache,
+            &mut seen,
+            &mut out,
+        );
+        out.sort_by(|a, b| a.name.to_ascii_lowercase().cmp(&b.name.to_ascii_lowercase()));
+        out
     }
 
     pub fn set_startup_app_enabled(_entry: &StartupAppEntry, _enabled: bool) -> Result<(), String> {
-        Err("Startup management is only supported on Windows".into())
+        Err("Startup entries are read-only on macOS".into())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_desktop_entry_and_ignores_localized_names() {
+        let text = "[Desktop Entry]\nType=Application\nName=Test App\nName[th]=แอปทดสอบ\nExec=/usr/bin/test --flag %U\nIcon=test\nHidden=false\nX-GNOME-Autostart-enabled=true\n\n[Desktop Action new]\nName=New Window\nExec=/usr/bin/test --new\n";
+        let entry = parse_desktop_entry(text).unwrap();
+        assert_eq!(entry.name.as_deref(), Some("Test App"));
+        assert_eq!(entry.exec.as_deref(), Some("/usr/bin/test --flag %U"));
+        assert_eq!(entry.icon.as_deref(), Some("test"));
+        assert!(!entry.hidden);
+        assert_eq!(entry.gnome_enabled, Some(true));
+    }
+
+    #[test]
+    fn desktop_entry_hidden_or_gnome_disabled_is_disabled() {
+        let hidden = parse_desktop_entry("[Desktop Entry]\nName=X\nExec=x\nHidden=true\n").unwrap();
+        assert!(hidden.hidden);
+        let gnome = parse_desktop_entry(
+            "[Desktop Entry]\nName=X\nExec=x\nX-GNOME-Autostart-enabled=false\n",
+        )
+        .unwrap();
+        assert_eq!(gnome.gnome_enabled, Some(false));
+    }
+
+    #[test]
+    fn rejects_desktop_text_without_entry_keys() {
+        assert!(parse_desktop_entry("[Desktop Entry]\nType=Application\n").is_none());
+        assert!(parse_desktop_entry("garbage").is_none());
+    }
+
+    #[test]
+    fn parses_launch_agent_plist() {
+        let text = r#"<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.example.agent</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/local/bin/agent</string>
+        <string>--background</string>
+    </array>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>Disabled</key>
+    <false/>
+</dict>
+</plist>"#;
+        let entry = parse_launch_agent_plist(text);
+        assert_eq!(entry.label.as_deref(), Some("com.example.agent"));
+        assert_eq!(entry.command.as_deref(), Some("/usr/local/bin/agent"));
+        assert!(!entry.disabled);
+    }
+
+    #[test]
+    fn launch_agent_program_and_disabled_flag() {
+        let text = r#"<plist><dict>
+    <key>Label</key><string>com.example.legacy</string>
+    <key>Program</key><string>/Applications/Thing.app/Contents/MacOS/Thing</string>
+    <key>Disabled</key><true/>
+</dict></plist>"#;
+        let entry = parse_launch_agent_plist(text);
+        assert_eq!(
+            entry.command.as_deref(),
+            Some("/Applications/Thing.app/Contents/MacOS/Thing")
+        );
+        assert!(entry.disabled);
     }
 }

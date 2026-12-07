@@ -77,7 +77,7 @@ pub fn capabilities() -> Capabilities {
             thermals: false,
             ports: true,
             services: false,
-            startup: false,
+            startup: true,
         }
     }
 }
