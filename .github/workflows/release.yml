@@ -16,10 +16,10 @@ jobs:
         include:
           - os: windows-latest
             formats: nsis
-          - os: macos-latest
-            formats: app,dmg
+          # - os: macos-latest
+          #   formats: app,dmg
           - os: ubuntu-latest
-            formats: deb
+            formats: deb,appimage
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
