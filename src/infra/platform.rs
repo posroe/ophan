@@ -75,7 +75,7 @@ pub fn capabilities() -> Capabilities {
             memory_optimizer: false,
             gpu_engines: false,
             thermals: false,
-            ports: false,
+            ports: true,
             services: false,
             startup: false,
         }
