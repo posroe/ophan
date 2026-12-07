@@ -370,7 +370,7 @@ pub fn open_in_explorer(path: &str) -> Result<(), String> {
     #[cfg(not(windows))]
     {
         let _ = p;
-        Err("Opening file location is only supported on Windows".into())
+        Err("Opening the file location is not supported on this platform".into())
     }
 }
 

@@ -281,7 +281,7 @@ pub fn render_ports(
                                 .tooltip(if sel_pid.is_none() {
                                     "Select a socket row first"
                                 } else if sel_protected {
-                                    "Protected Windows system process"
+                                    "Protected system process"
                                 } else {
                                     "End process holding this port"
                                 })

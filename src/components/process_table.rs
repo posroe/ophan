@@ -163,7 +163,7 @@ pub fn render_process_table(
                     let tip = if sel_pid.is_none() {
                         "Select a process first"
                     } else if sel_trim_disabled {
-                        "Protected Windows system process"
+                        "Protected system process"
                     } else {
                         "Trim selected process working set"
                     };
@@ -184,7 +184,7 @@ pub fn render_process_table(
                     let tip = if sel_pid.is_none() {
                         "Select a process first"
                     } else if sel_protected {
-                        "Protected Windows system process"
+                        "Protected system process"
                     } else {
                         "Suspend selected process"
                     };
@@ -205,7 +205,7 @@ pub fn render_process_table(
                     let tip = if sel_pid.is_none() {
                         "Select a process first"
                     } else if sel_protected {
-                        "Protected Windows system process"
+                        "Protected system process"
                     } else {
                         "Resume suspended process"
                     };
@@ -226,7 +226,7 @@ pub fn render_process_table(
                     let tip = if sel_pid.is_none() {
                         "Select a process first"
                     } else if sel_protected {
-                        "Protected Windows system process"
+                        "Protected system process"
                     } else {
                         "End selected process (Delete)"
                     };
@@ -254,7 +254,7 @@ pub fn render_process_table(
                     let tip = if sel_pid.is_none() {
                         "Select a process first"
                     } else if sel_protected {
-                        "Protected Windows system process"
+                        "Protected system process"
                     } else {
                         "End selected process and all child processes"
                     };

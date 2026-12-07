@@ -477,8 +477,8 @@ impl TelemetryCollector {
         let networks = Networks::new_with_refreshed_list();
         let components = Components::new_with_refreshed_list();
 
-        let host_name = System::host_name().unwrap_or_else(|| "Windows-Host".into());
-        let os_version = System::long_os_version().unwrap_or_else(|| "Windows".into());
+        let host_name = System::host_name().unwrap_or_else(|| "Unknown host".into());
+        let os_version = System::long_os_version().unwrap_or_else(|| "Unknown".into());
         let kernel_version = System::kernel_version().unwrap_or_default();
         let cpu_brand = sys
             .cpus()
