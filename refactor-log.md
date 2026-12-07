@@ -21,3 +21,5 @@
 - Started Chunk 5: Unix startup entries.
 - Finished Chunk 5. Windows integration 32/32, unit 12/12; CI run 47929164599 green on all three hosts. Linux reads XDG autostart files with write-through user overrides; macOS reads launch agents read-only.
 - Started Chunk 6: Unix services.
+- Finished Chunk 6. Windows integration 32/32, unit 14/14; CI run 47930662511 green on all three hosts. Linux drives systemd and hides the workspace when systemctl is absent; macOS drives launchd jobs.
+- Started Chunk 7: documentation and support matrix.

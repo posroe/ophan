@@ -3,7 +3,7 @@
   "assessment_source": "docs/architecture-assessment.md",
   "created": "2026-12-08",
   "total_chunks": 7,
-  "current_chunk": 6,
+  "current_chunk": 7,
   "status": "in_progress",
   "preflight_passed": false,
   "verification": {
@@ -67,21 +67,21 @@
     {
       "id": 6,
       "name": "Unix services",
-      "status": "in_progress",
+      "status": "completed",
       "depends_on": [1, 2],
-      "verification": null,
-      "commit_sha": null,
+      "verification": "Windows 32/32 integration + 14/14 unit tests; CI green on windows, macos, ubuntu (run 47930662511)",
+      "commit_sha": "ad18498",
       "started_at": "2026-12-08",
-      "completed_at": null
+      "completed_at": "2026-12-08"
     },
     {
       "id": 7,
       "name": "Documentation and support matrix",
-      "status": "pending",
+      "status": "in_progress",
       "depends_on": [2, 3, 4, 5, 6],
       "verification": null,
       "commit_sha": null,
-      "started_at": null,
+      "started_at": "2026-12-08",
       "completed_at": null
     }
   ]
