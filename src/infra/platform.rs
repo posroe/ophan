@@ -69,8 +69,8 @@ pub fn capabilities() -> Capabilities {
         }
     } else {
         Capabilities {
-            process_control: false,
-            affinity: false,
+            process_control: true,
+            affinity: cfg!(target_os = "linux"),
             efficiency_mode: false,
             memory_optimizer: false,
             gpu_engines: false,

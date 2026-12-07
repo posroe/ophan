@@ -21,6 +21,7 @@ use crate::app::OphanApp;
 use crate::infra::app_icon::render_process_icon;
 use crate::infra::format::{format_bytes, format_percent, format_rate, format_uptime};
 use crate::infra::telemetry::ProcessEntry;
+use crate::infra::platform::capabilities;
 use crate::infra::win_proc::{ProcessPriority, is_protected_pid};
 use crate::styles::theme::OphanColors;
 
@@ -60,6 +61,7 @@ fn render_dock_process_inspector(
 ) -> AnyElement {
     let pid = proc.pid;
     let protected = is_protected_pid(pid);
+    let caps = capabilities();
     let total_phys = app.snapshot.mem_detail.total_phys.max(1);
     let ram_pct = (proc.memory_bytes as f64 / total_phys as f64 * 100.0).clamp(0.0, 100.0) as f32;
     let vram_total = app.snapshot.total_vram_total.max(1);
@@ -278,7 +280,7 @@ fn render_dock_process_inspector(
                                 })),
                         ),
                 )
-                .child(
+                .when(caps.efficiency_mode, |this| this.child(
                     div()
                         .px_4()
                         .py_3()
@@ -315,7 +317,7 @@ fn render_dock_process_inspector(
                                     this.toggle_efficiency_mode(pid, *val, window, cx);
                                 })),
                         ),
-                )
+                ))
                 .when_some(affinity, |this, aff| {
                     this.child(
                         div()

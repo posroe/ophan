@@ -48,9 +48,19 @@ pub struct ProcessAffinityInfo {
     pub system_mask: usize,
 }
 
-/// Returns true for Windows critical pseudo-PIDs (Idle=0, System=4) and our own process.
+/// Returns true for critical pseudo-PIDs and our own process.
 pub fn is_protected_pid(pid: u32) -> bool {
-    pid == 0 || pid == 4 || pid == std::process::id()
+    if pid == std::process::id() {
+        return true;
+    }
+    #[cfg(windows)]
+    {
+        pid == 0 || pid == 4
+    }
+    #[cfg(unix)]
+    {
+        pid <= 1
+    }
 }
 
 #[cfg(windows)]
@@ -319,48 +329,199 @@ mod imp {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(unix)]
 mod imp {
     use super::*;
 
-    pub fn get_priority_class(_pid: u32) -> Option<ProcessPriority> {
-        None
+    const NICE_IDLE: i32 = 19;
+    const NICE_BELOW: i32 = 10;
+    const NICE_NORMAL: i32 = 0;
+    const NICE_ABOVE: i32 = -5;
+    const NICE_HIGH: i32 = -15;
+
+    #[cfg(target_os = "linux")]
+    const CPU_SET_BYTES: usize = 128;
+
+    #[cfg(target_os = "linux")]
+    unsafe fn errno_ptr() -> *mut libc::c_int {
+        unsafe { libc::__errno_location() }
     }
 
-    pub fn set_priority_class(_pid: u32, _priority: ProcessPriority) -> Result<(), String> {
-        Err("Process priority control is only supported on Windows".into())
+    #[cfg(target_os = "macos")]
+    unsafe fn errno_ptr() -> *mut libc::c_int {
+        unsafe { libc::__error() }
+    }
+
+    pub fn get_priority_class(pid: u32) -> Option<ProcessPriority> {
+        unsafe { *errno_ptr() = 0 };
+        let nice = unsafe { libc::getpriority(libc::PRIO_PROCESS, pid) };
+        if nice == -1 && unsafe { *errno_ptr() } != 0 {
+            return None;
+        }
+        Some(if nice <= NICE_HIGH {
+            ProcessPriority::High
+        } else if nice < NICE_NORMAL {
+            ProcessPriority::AboveNormal
+        } else if nice == NICE_NORMAL {
+            ProcessPriority::Normal
+        } else if nice <= NICE_BELOW {
+            ProcessPriority::BelowNormal
+        } else {
+            ProcessPriority::Idle
+        })
+    }
+
+    pub fn set_priority_class(pid: u32, priority: ProcessPriority) -> Result<(), String> {
+        if is_protected_pid(pid) {
+            return Err("Cannot modify priority of protected system or host process".into());
+        }
+        let nice = match priority {
+            ProcessPriority::Idle => NICE_IDLE,
+            ProcessPriority::BelowNormal => NICE_BELOW,
+            ProcessPriority::Normal => NICE_NORMAL,
+            ProcessPriority::AboveNormal => NICE_ABOVE,
+            ProcessPriority::High => NICE_HIGH,
+        };
+        if unsafe { libc::setpriority(libc::PRIO_PROCESS, pid, nice) } != 0 {
+            Err(format!(
+                "setpriority(PID {pid}) failed: {}",
+                std::io::Error::last_os_error()
+            ))
+        } else {
+            Ok(())
+        }
     }
 
     pub fn trim_single_process(_pid: u32) -> Result<u64, String> {
-        Err("Working set trimming is only supported on Windows".into())
+        Err("Working set trimming is not supported on this platform".into())
     }
 
-    pub fn terminate_process(_pid: u32) -> Result<(), String> {
-        Err("Process termination is only supported on Windows".into())
+    fn signal(pid: u32, sig: libc::c_int) -> Result<(), String> {
+        if unsafe { libc::kill(pid as libc::pid_t, sig) } != 0 {
+            Err(format!(
+                "kill(PID {pid}, signal {sig}) failed: {}",
+                std::io::Error::last_os_error()
+            ))
+        } else {
+            Ok(())
+        }
     }
 
-    pub fn suspend_process(_pid: u32) -> Result<(), String> {
-        Err("Suspend is only supported on Windows".into())
+    pub fn terminate_process(pid: u32) -> Result<(), String> {
+        if is_protected_pid(pid) {
+            return Err("Protected process cannot be terminated".into());
+        }
+        signal(pid, libc::SIGKILL)
     }
 
-    pub fn resume_process(_pid: u32) -> Result<(), String> {
-        Err("Resume is only supported on Windows".into())
+    pub fn suspend_process(pid: u32) -> Result<(), String> {
+        if is_protected_pid(pid) {
+            return Err("Cannot suspend/resume protected process".into());
+        }
+        signal(pid, libc::SIGSTOP)
+    }
+
+    pub fn resume_process(pid: u32) -> Result<(), String> {
+        if is_protected_pid(pid) {
+            return Err("Cannot suspend/resume protected process".into());
+        }
+        signal(pid, libc::SIGCONT)
     }
 
     pub fn collect_windowed_pids() -> HashSet<u32> {
         HashSet::new()
     }
 
+    #[cfg(target_os = "linux")]
+    fn system_mask() -> usize {
+        let online = unsafe { libc::sysconf(libc::_SC_NPROCESSORS_ONLN) };
+        let count = if online > 0 { online as usize } else { 1 };
+        let bits = usize::BITS as usize;
+        if count >= bits {
+            usize::MAX
+        } else {
+            (1usize << count) - 1
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    fn set_bit(buf: &mut [u8], idx: usize) {
+        buf[idx / 8] |= 1 << (idx % 8);
+    }
+
+    #[cfg(target_os = "linux")]
+    fn test_bit(buf: &[u8], idx: usize) -> bool {
+        buf[idx / 8] & (1 << (idx % 8)) != 0
+    }
+
+    #[cfg(target_os = "linux")]
+    pub fn get_process_affinity(pid: u32) -> Option<ProcessAffinityInfo> {
+        let mut set = [0u8; CPU_SET_BYTES];
+        let rc = unsafe {
+            libc::sched_getaffinity(
+                pid as libc::pid_t,
+                CPU_SET_BYTES,
+                set.as_mut_ptr() as *mut _,
+            )
+        };
+        if rc != 0 {
+            return None;
+        }
+        let mut process_mask = 0usize;
+        for idx in 0..usize::BITS as usize {
+            if test_bit(&set, idx) {
+                process_mask |= 1usize << idx;
+            }
+        }
+        Some(ProcessAffinityInfo {
+            process_mask,
+            system_mask: system_mask(),
+        })
+    }
+
+    #[cfg(target_os = "linux")]
+    pub fn set_process_affinity(pid: u32, mask: usize) -> Result<(), String> {
+        if is_protected_pid(pid) {
+            return Err("Cannot modify CPU affinity of protected system or host process".into());
+        }
+        if mask == 0 {
+            return Err("At least one CPU core must stay enabled".into());
+        }
+        let mut set = [0u8; CPU_SET_BYTES];
+        for idx in 0..usize::BITS as usize {
+            if mask & (1usize << idx) != 0 {
+                set_bit(&mut set, idx);
+            }
+        }
+        let rc = unsafe {
+            libc::sched_setaffinity(
+                pid as libc::pid_t,
+                CPU_SET_BYTES,
+                set.as_ptr() as *const _,
+            )
+        };
+        if rc != 0 {
+            Err(format!(
+                "sched_setaffinity(PID {pid}) failed: {}",
+                std::io::Error::last_os_error()
+            ))
+        } else {
+            Ok(())
+        }
+    }
+
+    #[cfg(target_os = "macos")]
     pub fn get_process_affinity(_pid: u32) -> Option<ProcessAffinityInfo> {
         None
     }
 
+    #[cfg(target_os = "macos")]
     pub fn set_process_affinity(_pid: u32, _mask: usize) -> Result<(), String> {
-        Err("CPU affinity is only supported on Windows".into())
+        Err("CPU affinity is not supported on macOS".into())
     }
 
     pub fn set_efficiency_mode(_pid: u32, _enabled: bool) -> Result<(), String> {
-        Err("Efficiency Mode is only supported on Windows".into())
+        Err("Efficiency Mode is not supported on this platform".into())
     }
 }
 
@@ -379,6 +540,30 @@ pub fn terminate_process_tree(
         return Err("Protected process tree cannot be terminated".into());
     }
 
+    let ordered = process_tree_order(root_pid, all_procs);
+
+    // Terminate children first, root last.
+    let mut terminated = 0usize;
+    let mut last_err = None;
+    for &pid in &ordered {
+        if is_protected_pid(pid) {
+            continue;
+        }
+        match terminate_process(pid) {
+            Ok(()) => terminated += 1,
+            Err(e) => last_err = Some(e),
+        }
+    }
+
+    if terminated == 0 {
+        Err(last_err.unwrap_or_else(|| "No processes could be terminated".into()))
+    } else {
+        Ok(terminated)
+    }
+}
+
+/// Descendants-first order for `root_pid` within `all_procs`.
+pub fn process_tree_order(root_pid: u32, all_procs: &[(u32, Option<u32>)]) -> Vec<u32> {
     let mut children_map: HashMap<u32, Vec<u32>> = HashMap::new();
     for &(pid, parent) in all_procs {
         if let Some(ppid) = parent {
@@ -405,22 +590,36 @@ pub fn terminate_process_tree(
         }
     }
 
-    // Terminate children first, root last.
-    let mut terminated = 0usize;
-    let mut last_err = None;
-    for &pid in ordered.iter().rev() {
-        if is_protected_pid(pid) {
-            continue;
-        }
-        match terminate_process(pid) {
-            Ok(()) => terminated += 1,
-            Err(e) => last_err = Some(e),
-        }
+    ordered.reverse();
+    ordered
+}
+
+#[cfg(test)]
+mod tests {
+    use super::process_tree_order;
+
+    #[test]
+    fn tree_order_is_descendants_first() {
+        let procs = [
+            (10, None),
+            (11, Some(10)),
+            (12, Some(11)),
+            (13, Some(10)),
+            (20, None),
+        ];
+        let order = process_tree_order(10, &procs);
+        assert_eq!(order.len(), 4);
+        assert_eq!(order.last(), Some(&10));
+        let pos = |pid: u32| order.iter().position(|p| *p == pid).unwrap();
+        assert!(pos(12) < pos(11));
+        assert!(pos(11) < pos(10));
+        assert!(pos(13) < pos(10));
+        assert!(!order.contains(&20));
     }
 
-    if terminated == 0 {
-        Err(last_err.unwrap_or_else(|| "No processes could be terminated".into()))
-    } else {
-        Ok(terminated)
+    #[test]
+    fn tree_order_survives_cycles_and_self_parents() {
+        let procs = [(1, Some(1)), (2, Some(3)), (3, Some(2)), (4, Some(1))];
+        assert_eq!(process_tree_order(1, &procs), vec![4, 1]);
     }
 }
