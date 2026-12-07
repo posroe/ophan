@@ -15,3 +15,5 @@
 - Started Chunk 2: capability-driven interface.
 - Finished Chunk 2. Windows tests 32/32 and CI run 47924916142 green on all three hosts. Unsupported workspaces, channels, and the Memory section are gated; shortcuts use the platform modifier.
 - Started Chunk 3: Unix process control.
+- Finished Chunk 3. Windows integration 32/32, unit 2/2; CI run 47926328793 green on all three hosts. Process priority, signals, and Linux affinity now work off Windows; trim and efficiency mode stay unsupported.
+- Started Chunk 4: Unix network ports.
