@@ -30,6 +30,15 @@ impl Platform {
     }
 }
 
+/// Primary shortcut modifier as printed in menus: Command on macOS, Control elsewhere.
+pub fn shortcut_modifier_label() -> &'static str {
+    if cfg!(target_os = "macos") {
+        "Cmd"
+    } else {
+        "Ctrl"
+    }
+}
+
 /// Features whose backends are compiled in for the current platform.
 #[derive(Debug, Clone, Copy)]
 pub struct Capabilities {

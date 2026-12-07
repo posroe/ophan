@@ -18,17 +18,20 @@ use crate::infra::services::{
     filtered_and_sorted_service_indices,
 };
 use crate::infra::telemetry::SortDir;
-use crate::pages::Workspace;
+use crate::pages::{Workspace, render_unsupported};
 use crate::styles::motion::LayoutTier;
 use crate::styles::theme::OphanColors;
 
-/// Workspace 5: Edge-to-edge Cardless Windows Services Manager.
+/// Workspace 5: Edge-to-edge Cardless Services Manager.
 pub fn render_services(
     app: &OphanApp,
     tier: LayoutTier,
     cx: &mut Context<OphanApp>,
 ) -> AnyElement {
     let colors = OphanColors::current(cx);
+    if !crate::infra::platform::capabilities().services {
+        return render_unsupported("Services", &colors);
+    }
     let compact = tier == LayoutTier::Compact;
     let is_elevated = app.snapshot.mem_detail.is_elevated;
 
@@ -116,7 +119,7 @@ pub fn render_services(
         .child(render_spec_strip(
             vec![
                 SpecCell {
-                    label: "Win32 services".into(),
+                    label: "System services".into(),
                     value: format!("{total_count}"),
                     detail: Some(format!("{shown_count} shown")),
                     accent: None,
@@ -243,7 +246,7 @@ pub fn render_services(
                                 .tooltip(if sel_name.is_none() {
                                     "Select a service first"
                                 } else {
-                                    "Start selected Windows service"
+                                    "Start selected service"
                                 })
                                 .on_click(cx.listener(move |this, _, window, cx| {
                                     if let Some(svc) = name.clone() {
@@ -264,7 +267,7 @@ pub fn render_services(
                                 .tooltip(if sel_name.is_none() {
                                     "Select a service first"
                                 } else {
-                                    "Stop running Windows service"
+                                    "Stop running service"
                                 })
                                 .on_click(cx.listener(move |this, _, window, cx| {
                                     if let Some(svc) = name.clone() {
@@ -364,7 +367,7 @@ pub fn render_services(
                         .font_semibold()
                         .text_color(colors.foreground)
                         .child(if app.services_busy {
-                            "Enumerating Windows services..."
+                            "Enumerating services..."
                         } else {
                             "No services match this filter"
                         }),
@@ -374,7 +377,7 @@ pub fn render_services(
                         .text_sm()
                         .text_color(colors.muted_foreground)
                         .child(if app.services_busy {
-                            "Querying Windows Service Control Manager"
+                            "Querying the service control manager"
                         } else {
                             "Try a display name, service ID, startup mode, or PID"
                         }),

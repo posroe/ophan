@@ -13,7 +13,7 @@ use sysinfo::{
 
 use super::app_icon::AppIconCache;
 use super::gpu::{GpuAdapterInfo, GpuMonitor};
-use super::memory_optimizer::{MemoryOptimizer, WindowsMemoryDetail};
+use super::memory_optimizer::{MemoryOptimizer, MemoryDetail};
 use super::win_proc::{ProcessPriority, collect_windowed_pids, get_priority_class};
 use crate::styles::motion::{HISTORY_CAPACITY, MAX_RECORDED_SAMPLES};
 
@@ -202,7 +202,7 @@ pub struct SystemSnapshot {
     pub global_gpu_pct: f32,
     pub total_vram_used: u64,
     pub total_vram_total: u64,
-    pub mem_detail: WindowsMemoryDetail,
+    pub mem_detail: MemoryDetail,
     pub total_disk_read_rate: f64,
     pub total_disk_write_rate: f64,
     pub total_net_rx_rate: f64,

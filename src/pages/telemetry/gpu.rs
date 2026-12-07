@@ -43,7 +43,7 @@ pub(super) fn render_gpu_stage(
                 div()
                     .text_sm()
                     .text_color(colors.muted_foreground)
-                    .child("Windows DXGI did not enumerate an active hardware display adapter for this session"),
+                    .child("DXGI did not enumerate an active hardware display adapter for this session"),
             )
             .into_any_element();
     }

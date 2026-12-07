@@ -7,6 +7,7 @@ use gpui_kit::{
 use crate::app::OphanApp;
 use crate::components::sparkline::render_sparkline;
 use crate::infra::format::{format_bytes, format_freq_mhz, format_percent, format_rate};
+use crate::infra::platform::{Platform, capabilities};
 use crate::pages::TelemetryChannel;
 use crate::styles::motion::LayoutTier;
 use crate::styles::theme::OphanColors;
@@ -20,6 +21,7 @@ pub fn render_channel_rail(
 ) -> AnyElement {
     let snap = &app.snapshot;
     let mem = &snap.mem_detail;
+    let caps = capabilities();
 
     let cpu_vals: Vec<f32> = app.history.cpu_pct.iter().copied().collect();
     let gpu_vals: Vec<f32> = app.history.gpu_pct.iter().copied().collect();
@@ -42,6 +44,15 @@ pub fn render_channel_rail(
 
     let channel_summary =
         |ch: TelemetryChannel| -> (String, String, Option<Vec<f32>>, Option<f32>, gpui_kit::Hsla) {
+            if !ch.is_supported(caps) {
+                return (
+                    "N/A".to_string(),
+                    format!("Not available on {}", Platform::current().label()),
+                    None,
+                    None,
+                    colors.muted_foreground,
+                );
+            }
             match ch {
                 TelemetryChannel::Cpu => (
                     format_percent(snap.global_cpu_pct),
@@ -145,6 +156,7 @@ pub fn render_channel_rail(
             .items_center()
             .children(TelemetryChannel::ALL.into_iter().map(|ch| {
                 let active = app.telemetry_channel == ch;
+                let supported = ch.is_supported(caps);
                 let (val, _, _, _, _) = channel_summary(ch);
                 div()
                     .id(("ch-pill", ch as usize))
@@ -153,12 +165,12 @@ pub fn render_channel_rail(
                     .py_2()
                     .border_r_1()
                     .border_color(colors.border.opacity(0.6))
-                    .cursor_pointer()
+                    .when(supported, |s| s.cursor_pointer())
                     .flex()
                     .items_center()
                     .gap_2()
                     .text_xs()
-                    .when(active, |s| {
+                    .when(active && supported, |s| {
                         s.bg(colors.background)
                             .text_color(colors.foreground)
                             .font_semibold()
@@ -173,12 +185,16 @@ pub fn render_channel_rail(
                             )
                     })
                     .when(!active, |s| {
-                        s.text_color(colors.muted_foreground)
-                            .hover(|h| h.bg(colors.surface.opacity(0.6)).text_color(colors.foreground))
+                        s.text_color(colors.muted_foreground).when(supported, |s| {
+                            s.hover(|h| h.bg(colors.surface.opacity(0.6)).text_color(colors.foreground))
+                        })
                     })
+                    .when(!supported, |s| s.opacity(0.5))
                     .on_click(cx.listener(move |this, _, _, cx| {
-                        this.telemetry_channel = ch;
-                        cx.notify();
+                        if supported {
+                            this.telemetry_channel = ch;
+                            cx.notify();
+                        }
                     }))
                     .child(ch.label())
                     .child(div().text_color(colors.secondary_text).child(val))
@@ -188,6 +204,7 @@ pub fn render_channel_rail(
 
     let render_rail_row = |ch: TelemetryChannel, border_b: bool| {
         let active = app.telemetry_channel == ch;
+        let supported = ch.is_supported(caps);
         let (val, sub, vals_opt, fixed_max, line_color) = channel_summary(ch);
         div()
             .id(("ch-rail", ch as usize))
@@ -197,13 +214,13 @@ pub fn render_channel_rail(
             .when(border_b, |s| {
                 s.border_b_1().border_color(colors.border.opacity(0.6))
             })
-            .cursor_pointer()
-            .bg(if active {
+            .when(supported, |s| s.cursor_pointer())
+            .bg(if active && supported {
                 colors.background
             } else {
                 colors.sidebar
             })
-            .when(active, |s| {
+            .when(active && supported, |s| {
                 s.child(
                     div()
                         .absolute()
@@ -214,16 +231,21 @@ pub fn render_channel_rail(
                         .bg(colors.primary),
                 )
             })
-            .hover(|s| {
-                s.bg(if active {
-                    colors.background
-                } else {
-                    colors.surface.opacity(0.65)
+            .when(supported, |s| {
+                s.hover(|h| {
+                    h.bg(if active {
+                        colors.background
+                    } else {
+                        colors.surface.opacity(0.65)
+                    })
                 })
             })
+            .when(!supported, |s| s.opacity(0.5))
             .on_click(cx.listener(move |this, _, _, cx| {
-                this.telemetry_channel = ch;
-                cx.notify();
+                if supported {
+                    this.telemetry_channel = ch;
+                    cx.notify();
+                }
             }))
             .flex()
             .items_center()

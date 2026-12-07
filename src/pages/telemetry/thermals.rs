@@ -37,7 +37,7 @@ pub(super) fn render_thermals_stage(
                 div()
                     .text_sm()
                     .text_color(colors.muted_foreground)
-                    .child("Windows only exposes temperature sensors here when motherboard firmware or ACPI thermal drivers surface them"),
+                    .child("Temperature sensors appear only when motherboard firmware or ACPI thermal drivers expose them"),
             )
             .into_any_element();
     }

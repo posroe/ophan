@@ -9,7 +9,8 @@ use gpui_kit::{
 
 use crate::app::OphanApp;
 use crate::infra::format::format_percent;
-use crate::pages::{SystemSection, lab, settings};
+use crate::infra::platform::capabilities;
+use crate::pages::{SystemSection, lab, render_unsupported, settings};
 use crate::styles::motion::LayoutTier;
 use crate::styles::theme::OphanColors;
 
@@ -17,23 +18,28 @@ use crate::styles::theme::OphanColors;
 pub fn render_system(app: &OphanApp, tier: LayoutTier, cx: &mut Context<OphanApp>) -> AnyElement {
     let colors = OphanColors::current(cx);
     let mono_font = cx.theme().mono_font_family.clone();
+    let caps = capabilities();
 
     let nav_rail = render_system_nav(app, tier, &colors, cx);
-    let stage = match app.system_section {
-        SystemSection::Memory => lab::render_memory_stage(app, tier, cx),
-        SystemSection::Traces => lab::render_traces_stage(app, tier, mono_font, &colors, cx),
-        SystemSection::Preferences => div()
-            .id("system-settings-scroll")
-            .size_full()
-            .overflow_y_scrollbar()
-            .child(settings::render_preferences_section(app, &colors, cx))
-            .into_any_element(),
-        SystemSection::About => div()
-            .id("system-settings-scroll")
-            .size_full()
-            .overflow_y_scrollbar()
-            .child(settings::render_system_section(app, &mono_font, &colors))
-            .into_any_element(),
+    let stage = if app.system_section.is_supported(caps) {
+        match app.system_section {
+            SystemSection::Memory => lab::render_memory_stage(app, tier, cx),
+            SystemSection::Traces => lab::render_traces_stage(app, tier, mono_font, &colors, cx),
+            SystemSection::Preferences => div()
+                .id("system-settings-scroll")
+                .size_full()
+                .overflow_y_scrollbar()
+                .child(settings::render_preferences_section(app, &colors, cx))
+                .into_any_element(),
+            SystemSection::About => div()
+                .id("system-settings-scroll")
+                .size_full()
+                .overflow_y_scrollbar()
+                .child(settings::render_system_section(app, &mono_font, &colors))
+                .into_any_element(),
+        }
+    } else {
+        render_unsupported(app.system_section.label(), &colors)
     };
 
     if tier == LayoutTier::Compact {
@@ -62,10 +68,15 @@ fn render_system_nav(
     colors: &OphanColors,
     cx: &mut Context<OphanApp>,
 ) -> AnyElement {
+    let caps = capabilities();
     let section_meta = |sec: SystemSection| -> String {
         match sec {
             SystemSection::Memory => {
-                format!("{} used", format_percent(app.snapshot.mem_detail.used_pct()))
+                if caps.memory_optimizer {
+                    format!("{} used", format_percent(app.snapshot.mem_detail.used_pct()))
+                } else {
+                    "Unavailable".to_string()
+                }
             }
             SystemSection::Traces => {
                 if app.recorder.is_recording {
@@ -97,9 +108,8 @@ fn render_system_nav(
             .flex()
             .flex_wrap()
             .items_center()
-            .children(SystemSection::ALL.into_iter().map(|sec| {
-                let active = app.system_section == sec;
-                let show_rec_dot = sec == SystemSection::Traces && app.recorder.is_recording;
+            .children(SystemSection::ALL.into_iter().filter(|sec| sec.is_supported(caps)).map(|sec| {
+                let active = app.system_section == sec;                let show_rec_dot = sec == SystemSection::Traces && app.recorder.is_recording;
 
                 div()
                     .id(("sys-nav-c", sec as usize))
@@ -254,7 +264,9 @@ fn render_system_nav(
         .flex()
         .flex_col()
         .child(group_header("Tools"))
-        .child(nav_row(SystemSection::Memory))
+        .when(caps.memory_optimizer, |this| {
+            this.child(nav_row(SystemSection::Memory))
+        })
         .child(nav_row(SystemSection::Traces))
         .child(group_header("Settings"))
         .child(nav_row(SystemSection::Preferences))

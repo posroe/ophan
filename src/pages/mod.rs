@@ -1,3 +1,8 @@
+use gpui_kit::{AnyElement, IntoElement, ParentElement as _, Styled as _, div};
+
+use crate::infra::platform::{Capabilities, Platform};
+use crate::styles::theme::OphanColors;
+
 pub mod lab;
 pub mod ports;
 pub mod services;
@@ -37,6 +42,15 @@ impl Workspace {
             Self::System => "System",
         }
     }
+
+    pub fn is_supported(self, caps: Capabilities) -> bool {
+        match self {
+            Self::Ports => caps.ports,
+            Self::Services => caps.services,
+            Self::Startup => caps.startup,
+            Self::Tasks | Self::Telemetry | Self::System => true,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -69,6 +83,14 @@ impl TelemetryChannel {
             Self::Thermals => "Thermals",
         }
     }
+
+    pub fn is_supported(self, caps: Capabilities) -> bool {
+        match self {
+            Self::Gpu => caps.gpu_engines,
+            Self::Thermals => caps.thermals,
+            Self::Cpu | Self::Memory | Self::Storage | Self::Network => true,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -95,6 +117,13 @@ impl SystemSection {
             Self::About => "System & Shortcuts",
         }
     }
+
+    pub fn is_supported(self, caps: Capabilities) -> bool {
+        match self {
+            Self::Memory => caps.memory_optimizer,
+            Self::Traces | Self::Preferences | Self::About => true,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -112,4 +141,20 @@ impl MemoryLabTab {
         Self::Exclusions,
         Self::History,
     ];
+}
+
+/// Full-stage notice for a feature with no backend on the current platform.
+pub fn render_unsupported(area: &str, colors: &OphanColors) -> AnyElement {
+    div()
+        .size_full()
+        .flex()
+        .items_center()
+        .justify_center()
+        .text_sm()
+        .text_color(colors.muted_foreground)
+        .child(format!(
+            "{area} is not available on {}",
+            Platform::current().label()
+        ))
+        .into_any_element()
 }

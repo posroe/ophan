@@ -19,7 +19,7 @@ use crate::infra::ports::{
 };
 use crate::infra::telemetry::SortDir;
 use crate::infra::win_proc::is_protected_pid;
-use crate::pages::Workspace;
+use crate::pages::{Workspace, render_unsupported};
 use crate::styles::motion::LayoutTier;
 use crate::styles::theme::OphanColors;
 
@@ -30,6 +30,9 @@ pub fn render_ports(
     cx: &mut Context<OphanApp>,
 ) -> AnyElement {
     let colors = OphanColors::current(cx);
+    if !crate::infra::platform::capabilities().ports {
+        return render_unsupported("Ports", &colors);
+    }
     let compact = tier == LayoutTier::Compact;
 
     let total_count = app.network_ports.len();

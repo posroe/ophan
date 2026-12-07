@@ -23,16 +23,20 @@ use crate::infra::startup::{
     StartupAppEntry, StartupFilter, StartupSortKey, filtered_and_sorted_startup_indices,
 };
 use crate::infra::telemetry::SortDir;
+use crate::pages::render_unsupported;
 use crate::styles::motion::LayoutTier;
 use crate::styles::theme::OphanColors;
 
-/// Workspace 4: Edge-to-edge Cardless Windows Startup Applications Manager.
+/// Workspace 4: Edge-to-edge Cardless Startup Applications Manager.
 pub fn render_startup(
     app: &OphanApp,
     tier: LayoutTier,
     cx: &mut Context<OphanApp>,
 ) -> AnyElement {
     let colors = OphanColors::current(cx);
+    if !crate::infra::platform::capabilities().startup {
+        return render_unsupported("Startup", &colors);
+    }
     let mono_font = cx.theme().mono_font_family.clone();
     let is_elevated = app.snapshot.mem_detail.is_elevated;
 
@@ -268,7 +272,7 @@ pub fn render_startup(
                                 .secondary()
                                 .outline()
                                 .label("Refresh")
-                                .tooltip("Rescan Windows startup registry & folders")
+                                .tooltip("Rescan startup registry and folders")
                                 .on_click(cx.listener(|this, _, _, cx| {
                                     this.refresh_startup_apps(cx);
                                 })),
@@ -332,7 +336,7 @@ pub fn render_startup(
                                         div()
                                             .text_sm()
                                             .text_color(colors.muted_foreground)
-                                            .child("Adjust your search query or filter, or rescan Windows startup locations"),
+                                            .child("Adjust your search query or filter, or rescan startup locations"),
                                     ),
                             )
                             .when(has_active_filter, |this| {
@@ -638,9 +642,9 @@ fn render_startup_inspector(
                                         .child(if entry.source.requires_admin() && !is_elevated {
                                             "System entry · Requires Admin"
                                         } else if entry.enabled {
-                                            "Approved in Windows StartupApproved"
+                                            "Approved in StartupApproved"
                                         } else {
-                                            "Blocked by Windows StartupApproved"
+                                            "Blocked by StartupApproved"
                                         }),
                                 ),
                         )
