@@ -3,7 +3,7 @@
   "assessment_source": "docs/architecture-assessment.md",
   "created": "2026-12-08",
   "total_chunks": 7,
-  "current_chunk": 2,
+  "current_chunk": 3,
   "status": "in_progress",
   "preflight_passed": false,
   "verification": {
@@ -27,21 +27,21 @@
     {
       "id": 2,
       "name": "Capability-driven interface",
+      "status": "completed",
+      "depends_on": [1],
+      "verification": "Windows 32/32 tests; CI green on windows, macos, ubuntu (run 47924916142)",
+      "commit_sha": "a81ac69",
+      "started_at": "2026-12-08",
+      "completed_at": "2026-12-08"
+    },
+    {
+      "id": 3,
+      "name": "Unix process control",
       "status": "in_progress",
       "depends_on": [1],
       "verification": null,
       "commit_sha": null,
       "started_at": "2026-12-08",
-      "completed_at": null
-    },
-    {
-      "id": 3,
-      "name": "Unix process control",
-      "status": "pending",
-      "depends_on": [1],
-      "verification": null,
-      "commit_sha": null,
-      "started_at": null,
       "completed_at": null
     },
     {

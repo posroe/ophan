@@ -13,3 +13,5 @@
 - Amended the plan before execution: Unix capabilities start false and flip in the chunk that lands each backend, instead of being set true from the parity matrix up front.
 - Finished Chunk 1. The first CI run passed Windows and Ubuntu; the macOS job was cancelled by the runner queue after 15 minutes without starting. Re-ran the failed job and it passed in 5m30s. Run 47917622943 is green on all three hosts. Windows tests: 32 passed.
 - Started Chunk 2: capability-driven interface.
+- Finished Chunk 2. Windows tests 32/32 and CI run 47924916142 green on all three hosts. Unsupported workspaces, channels, and the Memory section are gated; shortcuts use the platform modifier.
+- Started Chunk 3: Unix process control.
