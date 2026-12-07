@@ -3,7 +3,7 @@
   "assessment_source": "docs/architecture-assessment.md",
   "created": "2026-12-08",
   "total_chunks": 7,
-  "current_chunk": 4,
+  "current_chunk": 5,
   "status": "in_progress",
   "preflight_passed": false,
   "verification": {
@@ -47,21 +47,21 @@
     {
       "id": 4,
       "name": "Unix network ports",
-      "status": "in_progress",
+      "status": "completed",
       "depends_on": [1],
-      "verification": null,
-      "commit_sha": null,
+      "verification": "Windows 32/32 integration + 7/7 unit tests; CI green on windows, macos, ubuntu (run 47927879895)",
+      "commit_sha": "6add8a2",
       "started_at": "2026-12-08",
-      "completed_at": null
+      "completed_at": "2026-12-08"
     },
     {
       "id": 5,
       "name": "Unix startup entries",
-      "status": "pending",
+      "status": "in_progress",
       "depends_on": [1, 2],
       "verification": null,
       "commit_sha": null,
-      "started_at": null,
+      "started_at": "2026-12-08",
       "completed_at": null
     },
     {

@@ -17,3 +17,5 @@
 - Started Chunk 3: Unix process control.
 - Finished Chunk 3. Windows integration 32/32, unit 2/2; CI run 47926328793 green on all three hosts. Process priority, signals, and Linux affinity now work off Windows; trim and efficiency mode stay unsupported.
 - Started Chunk 4: Unix network ports.
+- Finished Chunk 4. Windows integration 32/32, unit 7/7; CI run 47927879895 green on all three hosts. Ports now enumerate from /proc on Linux and lsof on macOS; parsers have fixture tests.
+- Started Chunk 5: Unix startup entries.
