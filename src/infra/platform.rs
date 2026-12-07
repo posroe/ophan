@@ -76,7 +76,7 @@ pub fn capabilities() -> Capabilities {
             gpu_engines: false,
             thermals: false,
             ports: true,
-            services: false,
+            services: crate::infra::services::services_available(),
             startup: true,
         }
     }
