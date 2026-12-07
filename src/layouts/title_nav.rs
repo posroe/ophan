@@ -8,6 +8,7 @@ use gpui_kit::{
 };
 
 use crate::app::OphanApp;
+use crate::infra::platform::{Platform, capabilities, shortcut_modifier_label};
 use crate::pages::{SystemSection, Workspace};
 use crate::styles::theme::OphanColors;
 
@@ -48,7 +49,8 @@ pub fn render_title_nav(
                 .child(div().h_full().flex().items_center().children(
                     Workspace::ALL.into_iter().enumerate().map(|(idx, ws)| {
                         let active = app.active_workspace == ws;
-                        let shortcut = format!("Ctrl+{}", idx + 1);
+                        let supported = ws.is_supported(capabilities());
+                        let shortcut = format!("{}+{}", shortcut_modifier_label(), idx + 1);
                         div()
                             .id(("ws-tab", ws as usize))
                             .relative()
@@ -56,21 +58,35 @@ pub fn render_title_nav(
                             .px_3()
                             .flex()
                             .items_center()
-                            .cursor_pointer()
+                            .when(supported, |s| s.cursor_pointer())
                             .text_xs()
                             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                            .when(active, |s| {
+                            .when(active && supported, |s| {
                                 s.bg(colors.background).text_color(colors.foreground)
                             })
                             .when(!active, |s| {
                                 s.text_color(colors.muted_foreground)
-                                    .hover(|h| h.text_color(colors.foreground))
+                                    .when(supported, |s| {
+                                        s.hover(|h| h.text_color(colors.foreground))
+                                    })
                             })
+                            .when(!supported, |s| s.opacity(0.5))
                             .tooltip(move |_, cx| {
-                                let label = format!("Switch to {} ({})", ws.label(), shortcut);
+                                let label = if supported {
+                                    format!("Switch to {} ({})", ws.label(), shortcut)
+                                } else {
+                                    format!(
+                                        "{} is not available on {}",
+                                        ws.label(),
+                                        Platform::current().label()
+                                    )
+                                };
                                 cx.new(|_| Tooltip::new(label)).into()
                             })
                             .on_click(cx.listener(move |this, _, _, cx| {
+                                if !supported {
+                                    return;
+                                }
                                 this.active_workspace = ws;
                                 match ws {
                                     Workspace::Ports => this.refresh_ports(cx),

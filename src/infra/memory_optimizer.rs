@@ -2,7 +2,7 @@ use chrono::Local;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Default, Serialize)]
-pub struct WindowsMemoryDetail {
+pub struct MemoryDetail {
     pub total_phys: u64,
     pub avail_phys: u64,
     pub used_phys: u64,
@@ -22,7 +22,7 @@ pub struct WindowsMemoryDetail {
     pub is_elevated: bool,
 }
 
-impl WindowsMemoryDetail {
+impl MemoryDetail {
     pub fn free_pct(&self) -> f32 {
         if self.total_phys == 0 {
             0.0
@@ -209,7 +209,7 @@ impl MemoryOptimizer {
         true
     }
 
-    pub fn query_memory_detail() -> WindowsMemoryDetail {
+    pub fn query_memory_detail() -> MemoryDetail {
         platform::query_memory_detail()
     }
 
@@ -363,7 +363,7 @@ mod platform {
         })
     }
 
-    pub fn query_memory_detail() -> WindowsMemoryDetail {
+    pub fn query_memory_detail() -> MemoryDetail {
         let mut mem_status: MEMORYSTATUSEX = unsafe { std::mem::zeroed() };
         mem_status.dwLength = size_of::<MEMORYSTATUSEX>() as u32;
         let has_mem = unsafe { GlobalMemoryStatusEx(&mut mem_status) } != 0;
@@ -387,7 +387,7 @@ mod platform {
         };
         let page_size = if has_perf { perf.PageSize as u64 } else { 4096 };
 
-        WindowsMemoryDetail {
+        MemoryDetail {
             total_phys,
             avail_phys,
             used_phys,
@@ -434,7 +434,7 @@ mod platform {
 
     pub fn execute_optimize(
         options: &OptimizeOptions,
-        before: &WindowsMemoryDetail,
+        before: &MemoryDetail,
     ) -> (usize, usize, Vec<OptimizeStageResult>) {
         let mut stages = Vec::new();
         let mut trimmed_count = 0usize;
@@ -684,13 +684,13 @@ mod platform {
 mod platform {
     use super::*;
 
-    pub fn query_memory_detail() -> WindowsMemoryDetail {
-        WindowsMemoryDetail::default()
+    pub fn query_memory_detail() -> MemoryDetail {
+        MemoryDetail::default()
     }
 
     pub fn execute_optimize(
         _options: &OptimizeOptions,
-        _before: &WindowsMemoryDetail,
+        _before: &MemoryDetail,
     ) -> (usize, usize, Vec<OptimizeStageResult>) {
         (
             0,

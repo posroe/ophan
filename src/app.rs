@@ -342,7 +342,11 @@ impl OphanApp {
             recorder: FlightRecorder::default(),
             active_workspace: Workspace::Tasks,
             telemetry_channel: TelemetryChannel::Cpu,
-            system_section: SystemSection::Memory,
+            system_section: if crate::infra::platform::capabilities().memory_optimizer {
+                SystemSection::Memory
+            } else {
+                SystemSection::Traces
+            },
             memory_lab_tab: MemoryLabTab::Stages,
             selected_gpu_idx: 0,
             is_dark: saved.is_dark,

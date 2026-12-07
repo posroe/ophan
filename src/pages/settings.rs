@@ -13,6 +13,7 @@ use gpui_kit::{
 
 use crate::app::OphanApp;
 use crate::infra::format::{format_bytes, format_uptime};
+use crate::infra::platform::shortcut_modifier_label;
 use crate::styles::motion::RefreshRate;
 use crate::styles::theme::OphanColors;
 
@@ -261,18 +262,25 @@ pub(crate) fn render_system_section(
     let snap = &app.snapshot;
     let mem = &snap.mem_detail;
 
+    let mod_key = shortcut_modifier_label();
     let shortcuts = [
-        ("Ctrl + 1", "Switch to Tasks workspace"),
-        ("Ctrl + 2", "Switch to Telemetry oscilloscope"),
-        ("Ctrl + 3", "Switch to Active Ports"),
-        ("Ctrl + 4", "Switch to Windows Services"),
-        ("Ctrl + 5", "Switch to Startup apps"),
-        ("Ctrl + 6 / Ctrl + ,", "Switch to System (Tools & Settings)"),
-        ("Ctrl + F", "Focus search filter (active table)"),
-        ("Ctrl + M", "Run quick memory cleanup"),
-        ("↑ / ↓", "Move row selection in active table"),
-        ("Delete", "Confirm end selected process (Tasks)"),
-        ("Esc", "Clear current selection / close inspector"),
+        (format!("{mod_key} + 1"), "Switch to Tasks workspace"),
+        (format!("{mod_key} + 2"), "Switch to Telemetry oscilloscope"),
+        (format!("{mod_key} + 3"), "Switch to Active Ports"),
+        (format!("{mod_key} + 4"), "Switch to Services"),
+        (format!("{mod_key} + 5"), "Switch to Startup apps"),
+        (
+            format!("{mod_key} + 6 / {mod_key} + ,"),
+            "Switch to System (Tools & Settings)",
+        ),
+        (format!("{mod_key} + F"), "Focus search filter (active table)"),
+        (format!("{mod_key} + M"), "Run quick memory cleanup"),
+        ("↑ / ↓".to_string(), "Move row selection in active table"),
+        (
+            "Delete".to_string(),
+            "Confirm end selected process (Tasks)",
+        ),
+        ("Esc".to_string(), "Clear current selection / close inspector"),
     ];
 
     let env_rows = [

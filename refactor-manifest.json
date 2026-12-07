@@ -1,0 +1,88 @@
+{
+  "plan_file": "refactor-plan.md",
+  "assessment_source": "docs/architecture-assessment.md",
+  "created": "2026-12-08",
+  "total_chunks": 7,
+  "current_chunk": 7,
+  "status": "completed",
+  "preflight_passed": true,
+  "verification": {
+    "test": "cargo test --test integration",
+    "typecheck": "cargo check --all-targets",
+    "lint": null,
+    "cross_platform": "GitHub Actions: windows-latest, macos-latest, ubuntu-latest",
+    "detected_at": "2026-12-08"
+  },
+  "chunks": [
+    {
+      "id": 1,
+      "name": "Portable build foundation",
+      "status": "completed",
+      "depends_on": [],
+      "verification": "Windows 32/32 tests; CI green on windows, macos, ubuntu (run 47917622943)",
+      "commit_sha": "469b81b",
+      "started_at": "2026-12-08",
+      "completed_at": "2026-12-08"
+    },
+    {
+      "id": 2,
+      "name": "Capability-driven interface",
+      "status": "completed",
+      "depends_on": [1],
+      "verification": "Windows 32/32 tests; CI green on windows, macos, ubuntu (run 47924916142)",
+      "commit_sha": "a81ac69",
+      "started_at": "2026-12-08",
+      "completed_at": "2026-12-08"
+    },
+    {
+      "id": 3,
+      "name": "Unix process control",
+      "status": "completed",
+      "depends_on": [1],
+      "verification": "Windows 32/32 integration + 2/2 unit tests; CI green on windows, macos, ubuntu (run 47926328793)",
+      "commit_sha": "409984c",
+      "started_at": "2026-12-08",
+      "completed_at": "2026-12-08"
+    },
+    {
+      "id": 4,
+      "name": "Unix network ports",
+      "status": "completed",
+      "depends_on": [1],
+      "verification": "Windows 32/32 integration + 7/7 unit tests; CI green on windows, macos, ubuntu (run 47927879895)",
+      "commit_sha": "6add8a2",
+      "started_at": "2026-12-08",
+      "completed_at": "2026-12-08"
+    },
+    {
+      "id": 5,
+      "name": "Unix startup entries",
+      "status": "completed",
+      "depends_on": [1, 2],
+      "verification": "Windows 32/32 integration + 12/12 unit tests; CI green on windows, macos, ubuntu (run 47929164599)",
+      "commit_sha": "0727faa",
+      "started_at": "2026-12-08",
+      "completed_at": "2026-12-08"
+    },
+    {
+      "id": 6,
+      "name": "Unix services",
+      "status": "completed",
+      "depends_on": [1, 2],
+      "verification": "Windows 32/32 integration + 14/14 unit tests; CI green on windows, macos, ubuntu (run 47930662511)",
+      "commit_sha": "ad18498",
+      "started_at": "2026-12-08",
+      "completed_at": "2026-12-08"
+    },
+    {
+      "id": 7,
+      "name": "Documentation and support matrix",
+      "status": "completed",
+      "depends_on": [2, 3, 4, 5, 6],
+      "verification": "README updated with platform matrix and limitations; Windows 32/32 integration + 14/14 unit tests; CI green on windows, macos, ubuntu (run 47931545068)",
+      "commit_sha": "9c198f2",
+      "started_at": "2026-12-08",
+      "completed_at": "2026-12-08"
+    }
+  ]
+}

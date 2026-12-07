@@ -614,9 +614,9 @@ pub fn open_startup_sheet(
                                             .child(if entry.source.requires_admin() && !is_elevated {
                                                 "System entry · Requires Admin"
                                             } else if entry.enabled {
-                                                "Approved in Windows StartupApproved"
+                                                "Enabled at sign-in"
                                             } else {
-                                                "Blocked by Windows StartupApproved"
+                                                "Disabled at sign-in"
                                             }),
                                     ),
                             )

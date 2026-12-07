@@ -27,13 +27,20 @@ pub fn render_telemetry(
     let colors = OphanColors::current(cx);
 
     let channel_rail = render_channel_rail(app, tier, &colors, cx);
-    let stage = match app.telemetry_channel {
-        TelemetryChannel::Cpu => cpu::render_cpu_stage(app, tier, &colors),
-        TelemetryChannel::Memory => memory::render_memory_stage(app, tier, &colors),
-        TelemetryChannel::Gpu => gpu::render_gpu_stage(app, tier, &colors, cx),
-        TelemetryChannel::Storage => storage::render_storage_stage(app, tier, &colors),
-        TelemetryChannel::Network => network::render_network_stage(app, tier, &colors),
-        TelemetryChannel::Thermals => thermals::render_thermals_stage(app, &colors),
+    let stage = if app
+        .telemetry_channel
+        .is_supported(crate::infra::platform::capabilities())
+    {
+        match app.telemetry_channel {
+            TelemetryChannel::Cpu => cpu::render_cpu_stage(app, tier, &colors),
+            TelemetryChannel::Memory => memory::render_memory_stage(app, tier, &colors),
+            TelemetryChannel::Gpu => gpu::render_gpu_stage(app, tier, &colors, cx),
+            TelemetryChannel::Storage => storage::render_storage_stage(app, tier, &colors),
+            TelemetryChannel::Network => network::render_network_stage(app, tier, &colors),
+            TelemetryChannel::Thermals => thermals::render_thermals_stage(app, &colors),
+        }
+    } else {
+        crate::pages::render_unsupported(app.telemetry_channel.label(), &colors)
     };
 
     if tier == LayoutTier::Compact {

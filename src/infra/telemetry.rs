@@ -13,7 +13,7 @@ use sysinfo::{
 
 use super::app_icon::AppIconCache;
 use super::gpu::{GpuAdapterInfo, GpuMonitor};
-use super::memory_optimizer::{MemoryOptimizer, WindowsMemoryDetail};
+use super::memory_optimizer::{MemoryOptimizer, MemoryDetail};
 use super::win_proc::{ProcessPriority, collect_windowed_pids, get_priority_class};
 use crate::styles::motion::{HISTORY_CAPACITY, MAX_RECORDED_SAMPLES};
 
@@ -202,7 +202,7 @@ pub struct SystemSnapshot {
     pub global_gpu_pct: f32,
     pub total_vram_used: u64,
     pub total_vram_total: u64,
-    pub mem_detail: WindowsMemoryDetail,
+    pub mem_detail: MemoryDetail,
     pub total_disk_read_rate: f64,
     pub total_disk_write_rate: f64,
     pub total_net_rx_rate: f64,
@@ -327,16 +327,12 @@ pub struct SavedTraceMeta {
     pub sample_count: usize,
 }
 
-/// Directory for saved Ophan flight traces (`%APPDATA%\Ophan\traces`).
+/// Directory for saved Ophan flight traces under the platform data directory.
 pub fn traces_dir() -> std::path::PathBuf {
-    std::env::var_os("APPDATA")
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(std::env::temp_dir)
-        .join("Ophan")
-        .join("traces")
+    super::paths::traces_dir()
 }
 
-/// Scans `%APPDATA%\Ophan\traces` and current directory for `ophan-trace-*.json` files.
+/// Scans the traces directory and current directory for `ophan-trace-*.json` files.
 pub fn list_saved_traces() -> Vec<SavedTraceMeta> {
     let mut dirs = vec![traces_dir()];
     if let Ok(cwd) = std::env::current_dir()
@@ -481,8 +477,8 @@ impl TelemetryCollector {
         let networks = Networks::new_with_refreshed_list();
         let components = Components::new_with_refreshed_list();
 
-        let host_name = System::host_name().unwrap_or_else(|| "Windows-Host".into());
-        let os_version = System::long_os_version().unwrap_or_else(|| "Windows".into());
+        let host_name = System::host_name().unwrap_or_else(|| "Unknown host".into());
+        let os_version = System::long_os_version().unwrap_or_else(|| "Unknown".into());
         let kernel_version = System::kernel_version().unwrap_or_default();
         let cpu_brand = sys
             .cpus()

@@ -5,6 +5,7 @@ use gpui_kit::{
 
 use crate::app::OphanApp;
 use crate::infra::memory_optimizer::OptimizeTrigger;
+use crate::infra::platform::capabilities;
 use crate::infra::win_proc::is_protected_pid;
 use crate::layouts::{footer_bar::render_footer_bar, title_nav::render_title_nav};
 use crate::pages::{
@@ -42,7 +43,8 @@ pub fn render_shell(
         .on_key_down(cx.listener(|this, ev: &KeyDownEvent, window, cx| {
             let mods = &ev.keystroke.modifiers;
             let key = ev.keystroke.key.as_str();
-            if mods.control && !mods.alt && !mods.shift {
+            let caps = capabilities();
+            if mods.secondary(cx) && !mods.alt && !mods.shift && !mods.function {
                 match key {
                     "1" => {
                         this.active_workspace = Workspace::Tasks;
@@ -53,16 +55,22 @@ pub fn render_shell(
                         cx.notify();
                     }
                     "3" => {
-                        this.active_workspace = Workspace::Ports;
-                        this.refresh_ports(cx);
+                        if caps.ports {
+                            this.active_workspace = Workspace::Ports;
+                            this.refresh_ports(cx);
+                        }
                     }
                     "4" => {
-                        this.active_workspace = Workspace::Services;
-                        cx.notify();
+                        if caps.services {
+                            this.active_workspace = Workspace::Services;
+                            cx.notify();
+                        }
                     }
                     "5" => {
-                        this.active_workspace = Workspace::Startup;
-                        cx.notify();
+                        if caps.startup {
+                            this.active_workspace = Workspace::Startup;
+                            cx.notify();
+                        }
                     }
                     "6" | "," => {
                         this.active_workspace = Workspace::System;

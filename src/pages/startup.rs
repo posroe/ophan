@@ -23,16 +23,20 @@ use crate::infra::startup::{
     StartupAppEntry, StartupFilter, StartupSortKey, filtered_and_sorted_startup_indices,
 };
 use crate::infra::telemetry::SortDir;
+use crate::pages::render_unsupported;
 use crate::styles::motion::LayoutTier;
 use crate::styles::theme::OphanColors;
 
-/// Workspace 4: Edge-to-edge Cardless Windows Startup Applications Manager.
+/// Workspace 4: Edge-to-edge Cardless Startup Applications Manager.
 pub fn render_startup(
     app: &OphanApp,
     tier: LayoutTier,
     cx: &mut Context<OphanApp>,
 ) -> AnyElement {
     let colors = OphanColors::current(cx);
+    if !crate::infra::platform::capabilities().startup {
+        return render_unsupported("Startup", &colors);
+    }
     let mono_font = cx.theme().mono_font_family.clone();
     let is_elevated = app.snapshot.mem_detail.is_elevated;
 
@@ -42,7 +46,7 @@ pub fn render_startup(
     let system_count = app
         .startup_apps
         .iter()
-        .filter(|a| a.source.requires_admin())
+        .filter(|a| a.source.is_system())
         .count();
     let user_count = total_count.saturating_sub(system_count);
 
@@ -122,7 +126,7 @@ pub fn render_startup(
                 SpecCell {
                     label: "Startup apps".into(),
                     value: format!("{total_count}"),
-                    detail: Some("HKCU · HKLM · Startup folders".into()),
+                    detail: Some("User and system entries".into()),
                     accent: None,
                 },
                 SpecCell {
@@ -134,7 +138,7 @@ pub fn render_startup(
                 SpecCell {
                     label: "Disabled".into(),
                     value: format!("{disabled_count}"),
-                    detail: Some("Suppressed by StartupApproved".into()),
+                    detail: Some("Turned off at sign-in".into()),
                     accent: Some(if disabled_count > 0 {
                         colors.ram_standby
                     } else {
@@ -142,7 +146,7 @@ pub fn render_startup(
                     }),
                 },
                 SpecCell {
-                    label: "Registry & folders".into(),
+                    label: "Startup entries".into(),
                     value: format!("{user_count} User · {system_count} System"),
                     detail: Some(if is_elevated {
                         "Elevated · Full control".into()
@@ -268,7 +272,7 @@ pub fn render_startup(
                                 .secondary()
                                 .outline()
                                 .label("Refresh")
-                                .tooltip("Rescan Windows startup registry & folders")
+                                .tooltip("Rescan startup entries")
                                 .on_click(cx.listener(|this, _, _, cx| {
                                     this.refresh_startup_apps(cx);
                                 })),
@@ -332,7 +336,7 @@ pub fn render_startup(
                                         div()
                                             .text_sm()
                                             .text_color(colors.muted_foreground)
-                                            .child("Adjust your search query or filter, or rescan Windows startup locations"),
+                                            .child("Adjust your search query or filter, or rescan startup locations"),
                                     ),
                             )
                             .when(has_active_filter, |this| {
@@ -638,9 +642,9 @@ fn render_startup_inspector(
                                         .child(if entry.source.requires_admin() && !is_elevated {
                                             "System entry · Requires Admin"
                                         } else if entry.enabled {
-                                            "Approved in Windows StartupApproved"
+                                            "Enabled at sign-in"
                                         } else {
-                                            "Blocked by Windows StartupApproved"
+                                            "Disabled at sign-in"
                                         }),
                                 ),
                         )

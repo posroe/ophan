@@ -159,6 +159,75 @@ pub fn restart_windows_service(name: &str) -> Result<(), String> {
     platform::restart_windows_service(name)
 }
 
+/// Whether the current host has a service manager Ophan can drive.
+pub fn services_available() -> bool {
+    platform::services_available()
+}
+
+#[cfg(any(test, target_os = "linux"))]
+fn map_systemctl_state(active: &str) -> ServiceState {
+    match active {
+        "active" => ServiceState::Running,
+        "inactive" | "failed" => ServiceState::Stopped,
+        "maintenance" => ServiceState::Paused,
+        _ => ServiceState::Pending,
+    }
+}
+
+/// Parses `systemctl list-units --type=service --all --plain --no-legend`.
+#[cfg(any(test, target_os = "linux"))]
+fn parse_systemctl_units(text: &str) -> Vec<WindowsServiceEntry> {
+    text.lines()
+        .filter_map(|line| {
+            let mut parts = line.split_whitespace();
+            let unit = parts.next()?;
+            let _load = parts.next()?;
+            let active = parts.next()?;
+            let _sub = parts.next()?;
+            let description = parts.collect::<Vec<_>>().join(" ");
+            Some(WindowsServiceEntry {
+                name: unit.to_string(),
+                display_name: if description.is_empty() {
+                    unit.to_string()
+                } else {
+                    description
+                },
+                state: map_systemctl_state(active),
+                pid: None,
+                start_type: "systemd",
+            })
+        })
+        .collect()
+}
+
+/// Parses `launchctl list` output (PID, Status, Label).
+#[cfg(any(test, target_os = "macos"))]
+fn parse_launchctl_list(text: &str) -> Vec<WindowsServiceEntry> {
+    text.lines()
+        .filter_map(|line| {
+            let mut parts = line.split_whitespace();
+            let pid_raw = parts.next()?;
+            if pid_raw.eq_ignore_ascii_case("pid") {
+                return None;
+            }
+            let _status = parts.next()?;
+            let label = parts.next()?.to_string();
+            let pid = pid_raw.parse::<u32>().ok();
+            Some(WindowsServiceEntry {
+                name: label.clone(),
+                display_name: label,
+                state: if pid.is_some() {
+                    ServiceState::Running
+                } else {
+                    ServiceState::Stopped
+                },
+                pid,
+                start_type: "launchd",
+            })
+        })
+        .collect()
+}
+
 #[cfg(windows)]
 mod platform {
     use super::*;
@@ -175,6 +244,10 @@ mod platform {
         SERVICE_STATUS, SERVICE_STATUS_PROCESS, SERVICE_STOP, SERVICE_STOPPED, SERVICE_WIN32,
         StartServiceW,
     };
+
+    pub fn services_available() -> bool {
+        true
+    }
 
     fn to_wide(s: &str) -> Vec<u16> {
         OsStr::new(s).encode_wide().chain(Some(0)).collect()
@@ -447,23 +520,172 @@ mod platform {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
 mod platform {
     use super::*;
+    use std::process::Command;
+
+    fn has_systemctl() -> bool {
+        static AVAILABLE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        *AVAILABLE.get_or_init(|| {
+            std::env::var_os("PATH").is_some_and(|paths| {
+                std::env::split_paths(&paths).any(|dir| dir.join("systemctl").is_file())
+            })
+        })
+    }
+
+    pub fn services_available() -> bool {
+        has_systemctl()
+    }
 
     pub fn collect_windows_services() -> Vec<WindowsServiceEntry> {
-        Vec::new()
+        if !has_systemctl() {
+            return Vec::new();
+        }
+        let Ok(output) = Command::new("systemctl")
+            .args([
+                "list-units",
+                "--type=service",
+                "--all",
+                "--plain",
+                "--no-legend",
+            ])
+            .output()
+        else {
+            return Vec::new();
+        };
+        let mut entries = parse_systemctl_units(&String::from_utf8_lossy(&output.stdout));
+        entries.sort_by(|a, b| {
+            a.display_name
+                .to_ascii_lowercase()
+                .cmp(&b.display_name.to_ascii_lowercase())
+        });
+        entries
     }
 
-    pub fn start_windows_service(_name: &str) -> Result<(), String> {
-        Err("Windows services are only supported on Windows".into())
+    fn run_systemctl(action: &str, name: &str) -> Result<(), String> {
+        let output = Command::new("systemctl")
+            .args([action, name])
+            .output()
+            .map_err(|err| format!("Failed to run systemctl: {err}"))?;
+        if output.status.success() {
+            return Ok(());
+        }
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let detail = if stderr.trim().is_empty() {
+            stdout.trim()
+        } else {
+            stderr.trim()
+        };
+        Err(format!("systemctl {action} {name} failed: {detail}"))
     }
 
-    pub fn stop_windows_service(_name: &str) -> Result<(), String> {
-        Err("Windows services are only supported on Windows".into())
+    pub fn start_windows_service(name: &str) -> Result<(), String> {
+        run_systemctl("start", name)
     }
 
-    pub fn restart_windows_service(_name: &str) -> Result<(), String> {
-        Err("Windows services are only supported on Windows".into())
+    pub fn stop_windows_service(name: &str) -> Result<(), String> {
+        run_systemctl("stop", name)
+    }
+
+    pub fn restart_windows_service(name: &str) -> Result<(), String> {
+        run_systemctl("restart", name)
+    }
+}
+
+#[cfg(target_os = "macos")]
+mod platform {
+    use super::*;
+    use std::process::Command;
+
+    pub fn services_available() -> bool {
+        true
+    }
+
+    pub fn collect_windows_services() -> Vec<WindowsServiceEntry> {
+        let Ok(output) = Command::new("launchctl").arg("list").output() else {
+            return Vec::new();
+        };
+        let mut entries = parse_launchctl_list(&String::from_utf8_lossy(&output.stdout));
+        entries.sort_by(|a, b| {
+            a.display_name
+                .to_ascii_lowercase()
+                .cmp(&b.display_name.to_ascii_lowercase())
+        });
+        entries
+    }
+
+    fn domain_target(label: &str) -> String {
+        format!("gui/{}/{}", unsafe { libc::getuid() }, label)
+    }
+
+    fn run_launchctl(args: &[&str]) -> Result<(), String> {
+        let output = Command::new("launchctl")
+            .args(args)
+            .output()
+            .map_err(|err| format!("Failed to run launchctl: {err}"))?;
+        if output.status.success() {
+            return Ok(());
+        }
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let detail = if stderr.trim().is_empty() {
+            stdout.trim()
+        } else {
+            stderr.trim()
+        };
+        Err(format!("launchctl {} failed: {detail}", args.join(" ")))
+    }
+
+    pub fn start_windows_service(name: &str) -> Result<(), String> {
+        let target = domain_target(name);
+        run_launchctl(&["kickstart", "-k", target.as_str()])
+    }
+
+    pub fn stop_windows_service(name: &str) -> Result<(), String> {
+        let target = domain_target(name);
+        run_launchctl(&["kill", "SIGTERM", target.as_str()])
+    }
+
+    pub fn restart_windows_service(name: &str) -> Result<(), String> {
+        let target = domain_target(name);
+        run_launchctl(&["kickstart", "-k", target.as_str()])
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_systemctl_list_units() {
+        let text = "\
+ssh.service loaded active running OpenBSD Secure Shell server
+cron.service loaded inactive dead Regular background program processing daemon
+broken.service loaded failed failed Something broke
+";
+        let rows = parse_systemctl_units(text);
+        assert_eq!(rows.len(), 3);
+        assert_eq!(rows[0].name, "ssh.service");
+        assert_eq!(rows[0].display_name, "OpenBSD Secure Shell server");
+        assert_eq!(rows[0].state, ServiceState::Running);
+        assert_eq!(rows[0].start_type, "systemd");
+        assert_eq!(rows[1].state, ServiceState::Stopped);
+        assert_eq!(rows[2].state, ServiceState::Stopped);
+        assert_eq!(rows[2].display_name, "Something broke");
+    }
+
+    #[test]
+    fn parses_launchctl_list_header_and_agents() {
+        let text = "PID\tStatus\tLabel\n123\t0\tcom.example.running\n-\t0\tcom.example.idle\n";
+        let rows = parse_launchctl_list(text);
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0].name, "com.example.running");
+        assert_eq!(rows[0].state, ServiceState::Running);
+        assert_eq!(rows[0].pid, Some(123));
+        assert_eq!(rows[1].state, ServiceState::Stopped);
+        assert_eq!(rows[1].pid, None);
+        assert_eq!(rows[1].start_type, "launchd");
     }
 }

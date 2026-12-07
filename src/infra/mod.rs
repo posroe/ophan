@@ -2,6 +2,8 @@ pub mod app_icon;
 pub mod format;
 pub mod gpu;
 pub mod memory_optimizer;
+pub mod paths;
+pub mod platform;
 pub mod ports;
 pub mod services;
 pub mod settings;
