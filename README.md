@@ -8,7 +8,7 @@
   <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/rust-2024%20edition-orange?style=flat-square&logo=rust&logoColor=white" alt="Rust 2024 edition"></a>
   <a href="https://gpui-kit.com/"><img src="https://img.shields.io/badge/gpui--kit-0.12-6f42c1?style=flat-square" alt="gpui-kit 0.12"></a>
   <a href="https://github.com/posroe/ophan"><img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-4d4d4d?style=flat-square" alt="Platform: Windows, macOS, and Linux"></a>
-  <img src="https://img.shields.io/badge/version-0.1.0-blue?style=flat-square" alt="Version 0.1.0">
+  <img src="https://img.shields.io/badge/version-0.1.0--alpha.1-blue?style=flat-square" alt="Version 0.1.0-alpha.1">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-blue?style=flat-square&logo=apache&logoColor=white" alt="License: Apache 2.0"></a>
 </p>
 
@@ -109,6 +109,16 @@ sudo apt-get install -y \
   libvulkan-dev
 ```
 
+## Install
+
+Release packages are attached to the GitHub releases. The release workflow builds one package per platform when a `v*` tag is pushed.
+
+- Windows: run `ophan_<version>_x64-setup.exe`. It installs for the current user and does not need administrator rights. The uninstaller can remove the data in `%APPDATA%\Ophan` on request.
+- macOS: open the `.dmg` and drag Ophan to Applications.
+- Linux: `sudo apt install ./ophan_<version>_amd64.deb`.
+
+The packages are not code signed. On Windows, SmartScreen may ask for confirmation before running the installer. On macOS, the first launch is blocked by Gatekeeper; use Right-click > Open, or run `xattr -dr com.apple.quarantine /Applications/Ophan.app`.
+
 ## Build and run
 
 On Windows:
@@ -130,6 +140,16 @@ cargo build --release
 ```
 
 For development, `cargo run` works as usual. The dev profile uses opt-level 1 for the workspace and opt-level 2 for dependencies to shorten startup time.
+
+To build an installer for the current platform:
+
+```bash
+cargo install cargo-packager --locked
+cargo build --release
+cargo packager --release --formats nsis
+```
+
+Use `--formats app,dmg` on macOS and `--formats deb` on Linux. The output is written to `dist/`.
 
 ## Keyboard shortcuts
 

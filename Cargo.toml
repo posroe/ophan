@@ -1,7 +1,33 @@
 [package]
 name = "ophan"
-version = "0.1.0"
+version = "0.1.0-alpha.1"
 edition = "2024"
+
+[package.metadata.packager]
+product-name = "Ophan"
+identifier = "com.posroe.ophan"
+description = "System monitoring and management for Windows, macOS, and Linux"
+authors = ["Ophan contributors"]
+publisher = "Ophan contributors"
+copyright = "Copyright 2026 Ophan contributors"
+license-file = "LICENSE"
+category = "Utility"
+icons = ["assets/icon.png", "assets/icon.ico"]
+out-dir = "dist"
+
+[package.metadata.packager.nsis]
+appdata-paths = ["$APPDATA/Ophan"]
+
+[package.metadata.packager.deb]
+depends = [
+    "libfontconfig1",
+    "libvulkan1",
+    "libwayland-client0",
+    "libx11-6",
+    "libx11-xcb1",
+    "libxcb1",
+    "libxkbcommon0",
+]
 
 [lib]
 test = false
