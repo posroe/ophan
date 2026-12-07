@@ -19,3 +19,5 @@
 - Started Chunk 4: Unix network ports.
 - Finished Chunk 4. Windows integration 32/32, unit 7/7; CI run 47927879895 green on all three hosts. Ports now enumerate from /proc on Linux and lsof on macOS; parsers have fixture tests.
 - Started Chunk 5: Unix startup entries.
+- Finished Chunk 5. Windows integration 32/32, unit 12/12; CI run 47929164599 green on all three hosts. Linux reads XDG autostart files with write-through user overrides; macOS reads launch agents read-only.
+- Started Chunk 6: Unix services.

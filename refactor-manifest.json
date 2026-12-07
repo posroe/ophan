@@ -3,7 +3,7 @@
   "assessment_source": "docs/architecture-assessment.md",
   "created": "2026-12-08",
   "total_chunks": 7,
-  "current_chunk": 5,
+  "current_chunk": 6,
   "status": "in_progress",
   "preflight_passed": false,
   "verification": {
@@ -57,21 +57,21 @@
     {
       "id": 5,
       "name": "Unix startup entries",
+      "status": "completed",
+      "depends_on": [1, 2],
+      "verification": "Windows 32/32 integration + 12/12 unit tests; CI green on windows, macos, ubuntu (run 47929164599)",
+      "commit_sha": "0727faa",
+      "started_at": "2026-12-08",
+      "completed_at": "2026-12-08"
+    },
+    {
+      "id": 6,
+      "name": "Unix services",
       "status": "in_progress",
       "depends_on": [1, 2],
       "verification": null,
       "commit_sha": null,
       "started_at": "2026-12-08",
-      "completed_at": null
-    },
-    {
-      "id": 6,
-      "name": "Unix services",
-      "status": "pending",
-      "depends_on": [1, 2],
-      "verification": null,
-      "commit_sha": null,
-      "started_at": null,
       "completed_at": null
     },
     {
