@@ -327,16 +327,12 @@ pub struct SavedTraceMeta {
     pub sample_count: usize,
 }
 
-/// Directory for saved Ophan flight traces (`%APPDATA%\Ophan\traces`).
+/// Directory for saved Ophan flight traces under the platform data directory.
 pub fn traces_dir() -> std::path::PathBuf {
-    std::env::var_os("APPDATA")
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(std::env::temp_dir)
-        .join("Ophan")
-        .join("traces")
+    super::paths::traces_dir()
 }
 
-/// Scans `%APPDATA%\Ophan\traces` and current directory for `ophan-trace-*.json` files.
+/// Scans the traces directory and current directory for `ophan-trace-*.json` files.
 pub fn list_saved_traces() -> Vec<SavedTraceMeta> {
     let mut dirs = vec![traces_dir()];
     if let Ok(cwd) = std::env::current_dir()

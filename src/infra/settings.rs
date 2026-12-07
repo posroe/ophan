@@ -31,9 +31,7 @@ impl Default for AppSettings {
 }
 
 pub fn settings_file_path() -> Option<PathBuf> {
-    std::env::var_os("APPDATA")
-        .map(PathBuf::from)
-        .map(|dir| dir.join("Ophan").join("settings.json"))
+    crate::infra::paths::data_dir().map(|dir| dir.join("settings.json"))
 }
 
 impl AppSettings {
@@ -57,7 +55,7 @@ impl AppSettings {
 
     pub fn save(&self) -> Result<PathBuf, String> {
         let path = settings_file_path()
-            .ok_or_else(|| "APPDATA directory is not available".to_string())?;
+            .ok_or_else(|| "Data directory is not available".to_string())?;
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)
                 .map_err(|e| format!("Failed to create settings directory: {e}"))?;
