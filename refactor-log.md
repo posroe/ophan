@@ -23,3 +23,5 @@
 - Started Chunk 6: Unix services.
 - Finished Chunk 6. Windows integration 32/32, unit 14/14; CI run 47930662511 green on all three hosts. Linux drives systemd and hides the workspace when systemctl is absent; macOS drives launchd jobs.
 - Started Chunk 7: documentation and support matrix.
+- Finished Chunk 7. README now covers Windows, macOS, and Linux with a support matrix, Linux build packages, three data locations, and the CI workflow. Replaced the last Windows-only UI strings in the process inspector, ports, startup, and host fallback.
+- Post-flight: Windows integration 32/32 and unit 14/14; CI run 47931545068 green on all three hosts; no deferred feature is presented as supported; assessment findings F1-F7 are resolved or listed as deferred in the README; no TODO or FIXME markers were added.

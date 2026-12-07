@@ -4,8 +4,8 @@
   "created": "2026-12-08",
   "total_chunks": 7,
   "current_chunk": 7,
-  "status": "in_progress",
-  "preflight_passed": false,
+  "status": "completed",
+  "preflight_passed": true,
   "verification": {
     "test": "cargo test --test integration",
     "typecheck": "cargo check --all-targets",
@@ -77,12 +77,12 @@
     {
       "id": 7,
       "name": "Documentation and support matrix",
-      "status": "in_progress",
+      "status": "completed",
       "depends_on": [2, 3, 4, 5, 6],
-      "verification": null,
-      "commit_sha": null,
+      "verification": "README updated with platform matrix and limitations; Windows 32/32 integration + 14/14 unit tests; CI green on windows, macos, ubuntu (run 47931545068)",
+      "commit_sha": "9c198f2",
       "started_at": "2026-12-08",
-      "completed_at": null
+      "completed_at": "2026-12-08"
     }
   ]
 }
