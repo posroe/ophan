@@ -19,7 +19,7 @@ jobs:
           # - os: macos-latest
           #   formats: app,dmg
           - os: ubuntu-latest
-            formats: deb,appimage
+            formats: deb
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
