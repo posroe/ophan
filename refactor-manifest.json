@@ -1,0 +1,88 @@
+{
+  "plan_file": "refactor-plan.md",
+  "assessment_source": "docs/architecture-assessment.md",
+  "created": "2026-12-08",
+  "total_chunks": 7,
+  "current_chunk": 1,
+  "status": "in_progress",
+  "preflight_passed": false,
+  "verification": {
+    "test": "cargo test --test integration",
+    "typecheck": "cargo check --all-targets",
+    "lint": null,
+    "cross_platform": "GitHub Actions: windows-latest, macos-latest, ubuntu-latest",
+    "detected_at": "2026-12-08"
+  },
+  "chunks": [
+    {
+      "id": 1,
+      "name": "Portable build foundation",
+      "status": "in_progress",
+      "depends_on": [],
+      "verification": null,
+      "commit_sha": null,
+      "started_at": "2026-12-08",
+      "completed_at": null
+    },
+    {
+      "id": 2,
+      "name": "Capability-driven interface",
+      "status": "pending",
+      "depends_on": [1],
+      "verification": null,
+      "commit_sha": null,
+      "started_at": null,
+      "completed_at": null
+    },
+    {
+      "id": 3,
+      "name": "Unix process control",
+      "status": "pending",
+      "depends_on": [1],
+      "verification": null,
+      "commit_sha": null,
+      "started_at": null,
+      "completed_at": null
+    },
+    {
+      "id": 4,
+      "name": "Unix network ports",
+      "status": "pending",
+      "depends_on": [1],
+      "verification": null,
+      "commit_sha": null,
+      "started_at": null,
+      "completed_at": null
+    },
+    {
+      "id": 5,
+      "name": "Unix startup entries",
+      "status": "pending",
+      "depends_on": [1, 2],
+      "verification": null,
+      "commit_sha": null,
+      "started_at": null,
+      "completed_at": null
+    },
+    {
+      "id": 6,
+      "name": "Unix services",
+      "status": "pending",
+      "depends_on": [1, 2],
+      "verification": null,
+      "commit_sha": null,
+      "started_at": null,
+      "completed_at": null
+    },
+    {
+      "id": 7,
+      "name": "Documentation and support matrix",
+      "status": "pending",
+      "depends_on": [2, 3, 4, 5, 6],
+      "verification": null,
+      "commit_sha": null,
+      "started_at": null,
+      "completed_at": null
+    }
+  ]
+}
