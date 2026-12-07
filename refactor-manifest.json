@@ -3,7 +3,7 @@
   "assessment_source": "docs/architecture-assessment.md",
   "created": "2026-12-08",
   "total_chunks": 7,
-  "current_chunk": 1,
+  "current_chunk": 2,
   "status": "in_progress",
   "preflight_passed": false,
   "verification": {
@@ -17,21 +17,21 @@
     {
       "id": 1,
       "name": "Portable build foundation",
-      "status": "in_progress",
+      "status": "completed",
       "depends_on": [],
-      "verification": null,
-      "commit_sha": null,
+      "verification": "Windows 32/32 tests; CI green on windows, macos, ubuntu (run 47917622943)",
+      "commit_sha": "469b81b",
       "started_at": "2026-12-08",
-      "completed_at": null
+      "completed_at": "2026-12-08"
     },
     {
       "id": 2,
       "name": "Capability-driven interface",
-      "status": "pending",
+      "status": "in_progress",
       "depends_on": [1],
       "verification": null,
       "commit_sha": null,
-      "started_at": null,
+      "started_at": "2026-12-08",
       "completed_at": null
     },
     {

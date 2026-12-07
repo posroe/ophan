@@ -4,9 +4,12 @@
 
 - Read the repository and assessed Windows coupling across `src/infra`, `src/pages`, `src/layouts`, and `tests/integration`.
 - Ran `cargo test --test integration` on Windows: 32 passed, 0 failed.
-- Confirmed `gpu.rs` has no platform gate and blocks non-Windows builds.
-- Confirmed six infra modules already have non-Windows stubs.
-- Confirmed all integration tests are gated behind `#[cfg(windows)]` and no CI workflow exists.
+- Confirmed `gpu.rs` had no platform gate and blocked non-Windows builds.
+- Confirmed six infra modules already had non-Windows stubs.
+- Confirmed all integration tests were gated behind `#[cfg(windows)]` and no CI workflow existed.
 - Wrote `docs/architecture-assessment.md`, `refactor-plan.md`, and `refactor-manifest.json`.
 - Planned 7 chunks. Feature work for GPU engines, thermals, and the memory optimizer on macOS and Linux is deferred pending an owner decision.
-- No source code changed. Plan is awaiting owner sign-off before Chunk 1 starts.
+- Owner approved the plan. Created branch `refactor/cross-platform`.
+- Amended the plan before execution: Unix capabilities start false and flip in the chunk that lands each backend, instead of being set true from the parity matrix up front.
+- Finished Chunk 1. The first CI run passed Windows and Ubuntu; the macOS job was cancelled by the runner queue after 15 minutes without starting. Re-ran the failed job and it passed in 5m30s. Run 47917622943 is green on all three hosts. Windows tests: 32 passed.
+- Started Chunk 2: capability-driven interface.
