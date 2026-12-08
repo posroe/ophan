@@ -1,8 +1,12 @@
 <p align="center">
-  <img src="assets/icon.png" alt="Ophan logo" width="128">
+  <img src=".github/assets/icon.png" alt="Ophan logo" width="128">
 </p>
 
 <h1 align="center">Ophan</h1>
+
+<p align="center">
+  <img src=".github/assets/program.png" alt="Ophan logo">
+</p>
 
 <p align="center">
   <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/rust-2024%20edition-orange?style=flat-square&logo=rust&logoColor=white" alt="Rust 2024 edition"></a>
@@ -16,20 +20,20 @@ Ophan is a system monitoring and management application for Windows, macOS, and 
 
 ## Platform support
 
-| Feature | Windows | macOS | Linux |
-| --- | --- | --- | --- |
-| Process list, sorting, tree view | yes | yes | yes |
-| Priority | yes | yes | yes |
-| Affinity | yes | no | yes |
-| Suspend and resume | yes | yes | yes |
-| Terminate process tree | yes | yes | yes |
-| Efficiency mode, working set trim | yes | no | no |
-| Ports | yes | yes, via `lsof` | yes, via `/proc` |
-| Services | yes | yes, via `launchctl` | yes, via `systemctl` |
-| Startup entries | yes | read-only, via LaunchAgents | yes, via XDG autostart |
-| Memory optimizer | yes | unavailable | unavailable |
-| GPU engine utilization | yes | unavailable | unavailable |
-| Thermals | yes | unavailable | unavailable |
+| Feature                           | Windows | macOS                       | Linux                  |
+| --------------------------------- | ------- | --------------------------- | ---------------------- |
+| Process list, sorting, tree view  | yes     | yes                         | yes                    |
+| Priority                          | yes     | yes                         | yes                    |
+| Affinity                          | yes     | no                          | yes                    |
+| Suspend and resume                | yes     | yes                         | yes                    |
+| Terminate process tree            | yes     | yes                         | yes                    |
+| Efficiency mode, working set trim | yes     | no                          | no                     |
+| Ports                             | yes     | yes, via `lsof`             | yes, via `/proc`       |
+| Services                          | yes     | yes, via `launchctl`        | yes, via `systemctl`   |
+| Startup entries                   | yes     | read-only, via LaunchAgents | yes, via XDG autostart |
+| Memory optimizer                  | yes     | unavailable                 | unavailable            |
+| GPU engine utilization            | yes     | unavailable                 | unavailable            |
+| Thermals                          | yes     | unavailable                 | unavailable            |
 
 Unavailable features are disabled in the interface or show a notice instead of returning empty data. On Linux, the Services workspace is hidden when `systemctl` is not installed. On macOS, ports are empty when `lsof` is not available.
 
@@ -155,19 +159,19 @@ Use `--formats app,dmg` on macOS and `--formats deb` on Linux. The output is wri
 
 The primary modifier is Control on Windows and Linux and Command on macOS.
 
-| Key | Action |
-| --- | --- |
-| Ctrl/Cmd + 1 | Switch to Tasks |
-| Ctrl/Cmd + 2 | Switch to Telemetry |
-| Ctrl/Cmd + 3 | Switch to Ports |
-| Ctrl/Cmd + 4 | Switch to Services |
-| Ctrl/Cmd + 5 | Switch to Startup |
-| Ctrl/Cmd + 6 or Ctrl/Cmd + , | Switch to System |
-| Ctrl/Cmd + F | Focus the search field of the active table |
-| Ctrl/Cmd + M | Run a quick memory cleanup |
-| Up / Down | Move the selection in the active table |
-| Delete | Confirm termination of the selected process in Tasks |
-| Esc | Clear the selection or close the inspector |
+| Key                          | Action                                               |
+| ---------------------------- | ---------------------------------------------------- |
+| Ctrl/Cmd + 1                 | Switch to Tasks                                      |
+| Ctrl/Cmd + 2                 | Switch to Telemetry                                  |
+| Ctrl/Cmd + 3                 | Switch to Ports                                      |
+| Ctrl/Cmd + 4                 | Switch to Services                                   |
+| Ctrl/Cmd + 5                 | Switch to Startup                                    |
+| Ctrl/Cmd + 6 or Ctrl/Cmd + , | Switch to System                                     |
+| Ctrl/Cmd + F                 | Focus the search field of the active table           |
+| Ctrl/Cmd + M                 | Run a quick memory cleanup                           |
+| Up / Down                    | Move the selection in the active table               |
+| Delete                       | Confirm termination of the selected process in Tasks |
+| Esc                          | Clear the selection or close the inspector           |
 
 Shortcuts for unavailable workspaces and Memory actions are ignored or disabled on platforms without that backend.
 
