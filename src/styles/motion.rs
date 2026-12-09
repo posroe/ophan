@@ -2,12 +2,6 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
-/// Number of samples kept in the live telemetry rolling window.
-pub const HISTORY_CAPACITY: usize = 90;
-
-/// Maximum samples stored in an active Flight Recorder session.
-pub const MAX_RECORDED_SAMPLES: usize = 3600;
-
 /// Sampling intervals inspired by TMOG's high-frequency telemetry cadence.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub enum RefreshRate {
@@ -66,4 +60,3 @@ impl LayoutTier {
         }
     }
 }
-

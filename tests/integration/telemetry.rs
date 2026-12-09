@@ -1,7 +1,8 @@
 use std::collections::{HashMap, HashSet};
 
+use ophan::infra::sort::SortDir;
 use ophan::infra::telemetry::{
-    FlightRecorder, ProcessEntry, ProcessFilterMode, ProcessSortKey, ProcessViewMode, SortDir,
+    FlightRecorder, ProcessEntry, ProcessFilterMode, ProcessSortKey, ProcessViewMode,
     SystemSnapshot, TelemetryHistory, build_display_rows,
 };
 

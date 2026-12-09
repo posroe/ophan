@@ -1,8 +1,8 @@
 use ophan::infra::services::{
-    ServiceFilter, ServiceSortKey, ServiceState, WindowsServiceEntry, collect_windows_services,
+    ServiceEntry, ServiceFilter, ServiceSortKey, ServiceState, collect_services,
     filtered_and_sorted_service_indices, map_win32_service_state, map_win32_start_type,
 };
-use ophan::infra::telemetry::SortDir;
+use ophan::infra::sort::SortDir;
 
 #[test]
 fn maps_win32_service_states_and_start_types() {
@@ -17,23 +17,23 @@ fn maps_win32_service_states_and_start_types() {
 }
 
 #[test]
-fn filters_and_sorts_windows_services() {
+fn filters_and_sorts_services() {
     let entries = vec![
-        WindowsServiceEntry {
+        ServiceEntry {
             name: "wuauserv".into(),
             display_name: "Windows Update".into(),
             state: ServiceState::Stopped,
             pid: None,
             start_type: "Manual",
         },
-        WindowsServiceEntry {
+        ServiceEntry {
             name: "Dhcp".into(),
             display_name: "DHCP Client".into(),
             state: ServiceState::Running,
             pid: Some(1200),
             start_type: "Automatic",
         },
-        WindowsServiceEntry {
+        ServiceEntry {
             name: "Audiosrv".into(),
             display_name: "Windows Audio".into(),
             state: ServiceState::Running,
@@ -62,8 +62,8 @@ fn filters_and_sorts_windows_services() {
 }
 
 #[test]
-fn enumerates_live_windows_services_without_panicking() {
-    let services = collect_windows_services();
+fn enumerates_live_services_without_panicking() {
+    let services = collect_services();
     for s in &services {
         assert!(!s.name.is_empty());
         assert!(!s.display_name.is_empty());

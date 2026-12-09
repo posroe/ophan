@@ -4,7 +4,7 @@ use gpui_kit::{
 };
 
 use crate::app::OphanApp;
-use crate::components::telemetry_graph::{
+use crate::components::ui::{
     TelemetryGraphConfig, TelemetrySeries, render_telemetry_graph,
 };
 use crate::styles::theme::OphanColors;

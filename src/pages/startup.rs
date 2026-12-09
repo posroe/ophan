@@ -17,22 +17,18 @@ use gpui_kit::{
 };
 
 use crate::app::OphanApp;
-use crate::components::spec_strip::{SpecCell, render_spec_strip};
+use crate::components::ui::{SpecCell, render_spec_strip};
 use crate::infra::app_icon::render_process_icon;
+use crate::infra::sort::SortDir;
 use crate::infra::startup::{
     StartupAppEntry, StartupFilter, StartupSortKey, filtered_and_sorted_startup_indices,
 };
-use crate::infra::telemetry::SortDir;
 use crate::pages::render_unsupported;
 use crate::styles::motion::LayoutTier;
 use crate::styles::theme::OphanColors;
 
 /// Workspace 4: Edge-to-edge Cardless Startup Applications Manager.
-pub fn render_startup(
-    app: &OphanApp,
-    tier: LayoutTier,
-    cx: &mut Context<OphanApp>,
-) -> AnyElement {
+pub fn render_startup(app: &OphanApp, tier: LayoutTier, cx: &mut Context<OphanApp>) -> AnyElement {
     let colors = OphanColors::current(cx);
     if !crate::infra::platform::capabilities().startup {
         return render_unsupported("Startup", &colors);
@@ -635,18 +631,15 @@ fn render_startup_inspector(
                                         .text_color(colors.foreground)
                                         .child("Launch on sign-in"),
                                 )
-                                .child(
-                                    div()
-                                        .text_xs()
-                                        .text_color(colors.muted_foreground)
-                                        .child(if entry.source.requires_admin() && !is_elevated {
-                                            "System entry · Requires Admin"
-                                        } else if entry.enabled {
-                                            "Enabled at sign-in"
-                                        } else {
-                                            "Disabled at sign-in"
-                                        }),
-                                ),
+                                .child(div().text_xs().text_color(colors.muted_foreground).child(
+                                    if entry.source.requires_admin() && !is_elevated {
+                                        "System entry · Requires Admin"
+                                    } else if entry.enabled {
+                                        "Enabled at sign-in"
+                                    } else {
+                                        "Disabled at sign-in"
+                                    },
+                                )),
                         )
                         .child(
                             Switch::new("startup-insp-switch")

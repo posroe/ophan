@@ -19,11 +19,6 @@ pub fn apply_windows_window_icon() {
     platform::apply_windows_window_icon();
 }
 
-/// Returns the primary Win32 HWND owned by the current UI thread (0 if unavailable).
-pub fn find_current_thread_main_hwnd() -> isize {
-    platform::find_current_thread_main_hwnd()
-}
-
 /// Caches extracted Windows executable icons (`Arc<RenderImage>`) keyed by lowercase exe path.
 #[derive(Default)]
 pub struct AppIconCache {
@@ -120,8 +115,7 @@ mod platform {
     use windows_sys::Win32::UI::Shell::{ExtractIconExW, SHFILEINFOW, SHGFI_ICON, SHGFI_LARGEICON};
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         DI_NORMAL, DestroyIcon, DrawIconEx, EnumThreadWindows, HICON, ICON_BIG, ICON_SMALL,
-        IMAGE_ICON, IsWindowVisible, LR_DEFAULTCOLOR, LoadIconW, LoadImageW, SendMessageW,
-        WM_SETICON,
+        IMAGE_ICON, LR_DEFAULTCOLOR, LoadIconW, LoadImageW, SendMessageW, WM_SETICON,
     };
 
     #[link(name = "shell32")]
@@ -342,41 +336,6 @@ mod platform {
 
         hicon_to_render_image(hicon, ICON_SIZE)
     }
-
-    pub fn find_current_thread_main_hwnd() -> isize {
-        struct SearchState {
-            visible_hwnd: HWND,
-            any_hwnd: HWND,
-        }
-
-        unsafe extern "system" fn find_proc(hwnd: HWND, lparam: LPARAM) -> BOOL {
-            unsafe {
-                let state = &mut *(lparam as *mut SearchState);
-                if state.any_hwnd == 0 {
-                    state.any_hwnd = hwnd;
-                }
-                if IsWindowVisible(hwnd) != 0 && state.visible_hwnd == 0 {
-                    state.visible_hwnd = hwnd;
-                    return 0;
-                }
-            }
-            1
-        }
-
-        let mut state = SearchState {
-            visible_hwnd: 0,
-            any_hwnd: 0,
-        };
-        let tid = unsafe { GetCurrentThreadId() };
-        unsafe {
-            EnumThreadWindows(tid, Some(find_proc), (&mut state as *mut SearchState) as LPARAM);
-        }
-        if state.visible_hwnd != 0 {
-            state.visible_hwnd
-        } else {
-            state.any_hwnd
-        }
-    }
 }
 
 #[cfg(not(windows))]
@@ -391,9 +350,5 @@ mod platform {
 
     pub fn extract_exe_icon_bgra(_exe_path: &str) -> Option<Arc<RenderImage>> {
         None
-    }
-
-    pub fn find_current_thread_main_hwnd() -> isize {
-        0
     }
 }

@@ -12,22 +12,17 @@ use gpui_kit::{
 };
 
 use crate::app::OphanApp;
-use crate::components::spec_strip::{SpecCell, render_spec_strip};
+use crate::components::ui::{SpecCell, render_spec_strip};
 use crate::infra::services::{
-    ServiceFilter, ServiceSortKey, ServiceState, WindowsServiceEntry,
-    filtered_and_sorted_service_indices,
+    ServiceEntry, ServiceFilter, ServiceSortKey, ServiceState, filtered_and_sorted_service_indices,
 };
-use crate::infra::telemetry::SortDir;
+use crate::infra::sort::SortDir;
 use crate::pages::{Workspace, render_unsupported};
 use crate::styles::motion::LayoutTier;
 use crate::styles::theme::OphanColors;
 
 /// Workspace 5: Edge-to-edge Cardless Services Manager.
-pub fn render_services(
-    app: &OphanApp,
-    tier: LayoutTier,
-    cx: &mut Context<OphanApp>,
-) -> AnyElement {
+pub fn render_services(app: &OphanApp, tier: LayoutTier, cx: &mut Context<OphanApp>) -> AnyElement {
     let colors = OphanColors::current(cx);
     if !crate::infra::platform::capabilities().services {
         return render_unsupported("Services", &colors);
@@ -255,8 +250,8 @@ pub fn render_services(
                                 }))
                         })
                         .child({
-                            let can_stop = !app.services_busy
-                                && sel_state == Some(ServiceState::Running);
+                            let can_stop =
+                                !app.services_busy && sel_state == Some(ServiceState::Running);
                             let name = sel_name.clone();
                             Button::new("svc-stop-btn")
                                 .small()
@@ -337,17 +332,20 @@ pub fn render_services(
                 .text_xs()
                 .font_semibold()
                 .text_color(colors.muted_foreground)
-                .child(sort_header("Display name", ServiceSortKey::DisplayName, None))
+                .child(sort_header(
+                    "Display name",
+                    ServiceSortKey::DisplayName,
+                    None,
+                ))
                 .when(!compact, |this| {
-                    this.child(sort_header("Service ID", ServiceSortKey::Name, Some(px(210.0))))
+                    this.child(sort_header(
+                        "Service ID",
+                        ServiceSortKey::Name,
+                        Some(px(210.0)),
+                    ))
                 })
                 .child(sort_header("State", ServiceSortKey::State, Some(px(96.0))))
-                .child(
-                    div()
-                        .w(px(96.0))
-                        .flex_shrink_0()
-                        .child("Startup"),
-                )
+                .child(div().w(px(96.0)).flex_shrink_0().child("Startup"))
                 .child(sort_header("PID", ServiceSortKey::Pid, Some(px(72.0)))),
         )
         .child(if filtered_indices.is_empty() {
@@ -372,16 +370,13 @@ pub fn render_services(
                             "No services match this filter"
                         }),
                 )
-                .child(
-                    div()
-                        .text_sm()
-                        .text_color(colors.muted_foreground)
-                        .child(if app.services_busy {
-                            "Querying the service control manager"
-                        } else {
-                            "Try a display name, service ID, startup mode, or PID"
-                        }),
-                )
+                .child(div().text_sm().text_color(colors.muted_foreground).child(
+                    if app.services_busy {
+                        "Querying the service control manager"
+                    } else {
+                        "Try a display name, service ID, startup mode, or PID"
+                    },
+                ))
                 .when(has_active_filter && !app.services_busy, |this| {
                     this.child(
                         Button::new("svc-clear-filters")
@@ -407,15 +402,7 @@ pub fn render_services(
                             let idx = filtered_indices[pos];
                             let entry = &services_snapshot[idx];
                             let is_sel = selected_name_cmp.as_deref() == Some(entry.name.as_str());
-                            render_service_row(
-                                entry,
-                                idx,
-                                pos,
-                                is_sel,
-                                !compact,
-                                &colors,
-                                cx,
-                            )
+                            render_service_row(entry, idx, pos, is_sel, !compact, &colors, cx)
                         })
                         .collect::<Vec<_>>()
                 }),
@@ -437,7 +424,7 @@ pub fn render_services(
 }
 
 fn render_service_row(
-    entry: &WindowsServiceEntry,
+    entry: &ServiceEntry,
     idx: usize,
     pos: usize,
     is_selected: bool,

@@ -13,13 +13,13 @@ use gpui_kit::{
 };
 
 use crate::app::OphanApp;
-use crate::components::spec_strip::{SpecCell, render_spec_strip};
-use crate::components::telemetry_graph::{
+use crate::components::ui::{SpecCell, render_spec_strip};
+use crate::components::ui::{
     TelemetryGraphConfig, TelemetrySeries, render_telemetry_graph,
 };
 use crate::infra::format::{format_bytes, format_percent};
 use crate::infra::startup::open_in_explorer;
-use crate::infra::telemetry::traces_dir;
+use crate::infra::paths::traces_dir;
 use crate::pages::telemetry::{hero_metric_color, render_section_band};
 use crate::styles::motion::LayoutTier;
 use crate::styles::theme::OphanColors;

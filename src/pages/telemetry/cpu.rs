@@ -1,9 +1,9 @@
 use gpui_kit::{AnyElement, IntoElement, ParentElement as _, Styled as _, div, px};
 
 use crate::app::OphanApp;
-use crate::components::core_grid::render_core_grid;
-use crate::components::spec_strip::{SpecCell, render_spec_strip};
-use crate::components::telemetry_graph::{
+use crate::components::telemetry::render_core_grid;
+use crate::components::ui::{SpecCell, render_spec_strip};
+use crate::components::ui::{
     TelemetryGraphConfig, TelemetrySeries, render_telemetry_graph,
 };
 use crate::infra::format::{format_freq_mhz, format_percent, format_uptime};

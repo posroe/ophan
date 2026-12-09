@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::net::{Ipv4Addr, Ipv6Addr};
 
-use crate::infra::telemetry::SortDir;
+use crate::infra::sort::SortDir;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PortProtocol {

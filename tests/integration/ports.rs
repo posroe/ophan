@@ -5,7 +5,7 @@ use ophan::infra::ports::{
     filtered_and_sorted_port_indices, format_ipv4_from_u32, format_port_from_net_u32,
     tcp_state_label,
 };
-use ophan::infra::telemetry::SortDir;
+use ophan::infra::sort::SortDir;
 
 #[test]
 fn decodes_tcp_states_ipv4_and_network_ports() {
@@ -86,7 +86,7 @@ fn filters_and_sorts_network_ports() {
 }
 
 #[test]
-fn enumerates_live_windows_ports_without_panicking() {
+fn enumerates_live_ports_without_panicking() {
     let map = HashMap::new();
     let ports = collect_network_ports(&map);
     for p in &ports {

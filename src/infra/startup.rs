@@ -5,7 +5,7 @@ use std::sync::Arc;
 use gpui_kit::RenderImage;
 
 use super::app_icon::AppIconCache;
-use super::telemetry::SortDir;
+use super::sort::SortDir;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StartupSource {

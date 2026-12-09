@@ -13,7 +13,7 @@ use gpui_kit::{
 };
 
 use crate::app::OphanApp;
-use crate::components::channel_rail::render_channel_rail;
+use crate::components::telemetry::render_channel_rail;
 use crate::pages::TelemetryChannel;
 use crate::styles::motion::LayoutTier;
 use crate::styles::theme::OphanColors;

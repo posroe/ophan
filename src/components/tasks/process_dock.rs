@@ -22,7 +22,7 @@ use crate::infra::app_icon::render_process_icon;
 use crate::infra::format::{format_bytes, format_percent, format_rate, format_uptime};
 use crate::infra::telemetry::ProcessEntry;
 use crate::infra::platform::capabilities;
-use crate::infra::win_proc::{ProcessPriority, is_protected_pid};
+use crate::infra::process_control::{ProcessPriority, is_protected_pid};
 use crate::styles::theme::OphanColors;
 
 /// Pinned right-hand Process Inspector dock (shown when a process is selected).

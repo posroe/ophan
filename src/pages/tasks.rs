@@ -4,9 +4,8 @@ use gpui_kit::{
 };
 
 use crate::app::OphanApp;
-use crate::components::{
-    process_dock::render_process_dock, process_table::render_process_table,
-    sparkline_ribbon::render_sparkline_ribbon,
+use crate::components::tasks::{
+    render_process_dock, render_process_table, render_sparkline_ribbon,
 };
 use crate::styles::motion::LayoutTier;
 use crate::styles::theme::OphanColors;

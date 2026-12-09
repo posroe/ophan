@@ -5,8 +5,8 @@ use gpui_kit::{
 };
 
 use crate::app::OphanApp;
-use crate::components::spec_strip::{SpecCell, render_spec_strip};
-use crate::components::telemetry_graph::{
+use crate::components::ui::{SpecCell, render_spec_strip};
+use crate::components::ui::{
     TelemetryGraphConfig, TelemetrySeries, render_telemetry_graph,
 };
 use crate::infra::format::{format_bytes, format_percent};

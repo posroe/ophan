@@ -64,7 +64,7 @@ pub fn is_protected_pid(pid: u32) -> bool {
 }
 
 #[cfg(windows)]
-mod imp {
+mod platform {
     use super::*;
     use std::ffi::c_void;
     use std::mem::size_of;
@@ -330,7 +330,7 @@ mod imp {
 }
 
 #[cfg(unix)]
-mod imp {
+mod platform {
     use super::*;
 
     const NICE_IDLE: i32 = 19;
@@ -525,7 +525,7 @@ mod imp {
     }
 }
 
-pub use imp::{
+pub use platform::{
     collect_windowed_pids, get_priority_class, get_process_affinity, resume_process,
     set_efficiency_mode, set_priority_class, set_process_affinity, suspend_process,
     terminate_process, trim_single_process,

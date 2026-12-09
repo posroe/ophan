@@ -8,7 +8,7 @@ use gpui_kit::{
 };
 
 use crate::app::OphanApp;
-use crate::components::sparkline::render_sparkline;
+use crate::components::ui::render_sparkline;
 use crate::infra::format::{format_bytes, format_freq_mhz, format_percent, format_rate};
 use crate::pages::{TelemetryChannel, Workspace};
 use crate::styles::motion::LayoutTier;

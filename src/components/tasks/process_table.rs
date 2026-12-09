@@ -19,9 +19,10 @@ use crate::app::OphanApp;
 use crate::infra::app_icon::render_process_icon;
 use crate::infra::format::{format_bytes, format_percent, format_rate};
 use crate::infra::telemetry::{
-    DisplayProcessRow, ProcessEntry, ProcessSortKey, ProcessViewMode, SortDir,
+    DisplayProcessRow, ProcessEntry, ProcessSortKey, ProcessViewMode,
 };
-use crate::infra::win_proc::{ProcessPriority, is_protected_pid};
+use crate::infra::sort::SortDir;
+use crate::infra::process_control::{ProcessPriority, is_protected_pid};
 use crate::styles::motion::LayoutTier;
 use crate::styles::theme::OphanColors;
 

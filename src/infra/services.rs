@@ -1,4 +1,4 @@
-use crate::infra::telemetry::SortDir;
+use crate::infra::sort::SortDir;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ServiceState {
@@ -47,7 +47,7 @@ pub enum ServiceSortKey {
 }
 
 #[derive(Debug, Clone)]
-pub struct WindowsServiceEntry {
+pub struct ServiceEntry {
     pub name: String,
     pub display_name: String,
     pub state: ServiceState,
@@ -76,7 +76,7 @@ pub fn map_win32_start_type(raw: u32) -> &'static str {
 }
 
 pub fn filtered_and_sorted_service_indices(
-    entries: &[WindowsServiceEntry],
+    entries: &[ServiceEntry],
     query: &str,
     filter: ServiceFilter,
     sort_key: ServiceSortKey,
@@ -143,20 +143,20 @@ pub fn filtered_and_sorted_service_indices(
     indices
 }
 
-pub fn collect_windows_services() -> Vec<WindowsServiceEntry> {
-    platform::collect_windows_services()
+pub fn collect_services() -> Vec<ServiceEntry> {
+    platform::collect_services()
 }
 
-pub fn start_windows_service(name: &str) -> Result<(), String> {
-    platform::start_windows_service(name)
+pub fn start_service(name: &str) -> Result<(), String> {
+    platform::start_service(name)
 }
 
-pub fn stop_windows_service(name: &str) -> Result<(), String> {
-    platform::stop_windows_service(name)
+pub fn stop_service(name: &str) -> Result<(), String> {
+    platform::stop_service(name)
 }
 
-pub fn restart_windows_service(name: &str) -> Result<(), String> {
-    platform::restart_windows_service(name)
+pub fn restart_service(name: &str) -> Result<(), String> {
+    platform::restart_service(name)
 }
 
 /// Whether the current host has a service manager Ophan can drive.
@@ -176,7 +176,7 @@ fn map_systemctl_state(active: &str) -> ServiceState {
 
 /// Parses `systemctl list-units --type=service --all --plain --no-legend`.
 #[cfg(any(test, target_os = "linux"))]
-fn parse_systemctl_units(text: &str) -> Vec<WindowsServiceEntry> {
+fn parse_systemctl_units(text: &str) -> Vec<ServiceEntry> {
     text.lines()
         .filter_map(|line| {
             let mut parts = line.split_whitespace();
@@ -185,7 +185,7 @@ fn parse_systemctl_units(text: &str) -> Vec<WindowsServiceEntry> {
             let active = parts.next()?;
             let _sub = parts.next()?;
             let description = parts.collect::<Vec<_>>().join(" ");
-            Some(WindowsServiceEntry {
+            Some(ServiceEntry {
                 name: unit.to_string(),
                 display_name: if description.is_empty() {
                     unit.to_string()
@@ -202,7 +202,7 @@ fn parse_systemctl_units(text: &str) -> Vec<WindowsServiceEntry> {
 
 /// Parses `launchctl list` output (PID, Status, Label).
 #[cfg(any(test, target_os = "macos"))]
-fn parse_launchctl_list(text: &str) -> Vec<WindowsServiceEntry> {
+fn parse_launchctl_list(text: &str) -> Vec<ServiceEntry> {
     text.lines()
         .filter_map(|line| {
             let mut parts = line.split_whitespace();
@@ -213,7 +213,7 @@ fn parse_launchctl_list(text: &str) -> Vec<WindowsServiceEntry> {
             let _status = parts.next()?;
             let label = parts.next()?.to_string();
             let pid = pid_raw.parse::<u32>().ok();
-            Some(WindowsServiceEntry {
+            Some(ServiceEntry {
                 name: label.clone(),
                 display_name: label,
                 state: if pid.is_some() {
@@ -307,7 +307,7 @@ mod platform {
         map_win32_start_type(cfg.dwStartType)
     }
 
-    pub fn collect_windows_services() -> Vec<WindowsServiceEntry> {
+    pub fn collect_services() -> Vec<ServiceEntry> {
         let scm_raw = unsafe {
             OpenSCManagerW(
                 std::ptr::null(),
@@ -387,7 +387,7 @@ mod platform {
                 let pid = (row.ServiceStatusProcess.dwProcessId != 0)
                     .then_some(row.ServiceStatusProcess.dwProcessId);
                 let start_type = query_start_type(scm.0, row.lpServiceName);
-                out.push(WindowsServiceEntry {
+                out.push(ServiceEntry {
                     name,
                     display_name,
                     state,
@@ -416,7 +416,7 @@ mod platform {
         }
     }
 
-    pub fn start_windows_service(name: &str) -> Result<(), String> {
+    pub fn start_service(name: &str) -> Result<(), String> {
         let scm_raw = unsafe { OpenSCManagerW(std::ptr::null(), std::ptr::null(), SC_MANAGER_CONNECT) };
         if scm_raw == 0 {
             return Err(format_scm_error("open SCM for", name, unsafe { GetLastError() }));
@@ -437,7 +437,7 @@ mod platform {
         Ok(())
     }
 
-    pub fn stop_windows_service(name: &str) -> Result<(), String> {
+    pub fn stop_service(name: &str) -> Result<(), String> {
         let scm_raw = unsafe { OpenSCManagerW(std::ptr::null(), std::ptr::null(), SC_MANAGER_CONNECT) };
         if scm_raw == 0 {
             return Err(format_scm_error("open SCM for", name, unsafe { GetLastError() }));
@@ -459,7 +459,7 @@ mod platform {
         Ok(())
     }
 
-    pub fn restart_windows_service(name: &str) -> Result<(), String> {
+    pub fn restart_service(name: &str) -> Result<(), String> {
         let scm_raw = unsafe { OpenSCManagerW(std::ptr::null(), std::ptr::null(), SC_MANAGER_CONNECT) };
         if scm_raw == 0 {
             return Err(format_scm_error("open SCM for", name, unsafe { GetLastError() }));
@@ -538,7 +538,7 @@ mod platform {
         has_systemctl()
     }
 
-    pub fn collect_windows_services() -> Vec<WindowsServiceEntry> {
+    pub fn collect_services() -> Vec<ServiceEntry> {
         if !has_systemctl() {
             return Vec::new();
         }
@@ -581,15 +581,15 @@ mod platform {
         Err(format!("systemctl {action} {name} failed: {detail}"))
     }
 
-    pub fn start_windows_service(name: &str) -> Result<(), String> {
+    pub fn start_service(name: &str) -> Result<(), String> {
         run_systemctl("start", name)
     }
 
-    pub fn stop_windows_service(name: &str) -> Result<(), String> {
+    pub fn stop_service(name: &str) -> Result<(), String> {
         run_systemctl("stop", name)
     }
 
-    pub fn restart_windows_service(name: &str) -> Result<(), String> {
+    pub fn restart_service(name: &str) -> Result<(), String> {
         run_systemctl("restart", name)
     }
 }
@@ -603,7 +603,7 @@ mod platform {
         true
     }
 
-    pub fn collect_windows_services() -> Vec<WindowsServiceEntry> {
+    pub fn collect_services() -> Vec<ServiceEntry> {
         let Ok(output) = Command::new("launchctl").arg("list").output() else {
             return Vec::new();
         };
@@ -638,17 +638,17 @@ mod platform {
         Err(format!("launchctl {} failed: {detail}", args.join(" ")))
     }
 
-    pub fn start_windows_service(name: &str) -> Result<(), String> {
+    pub fn start_service(name: &str) -> Result<(), String> {
         let target = domain_target(name);
         run_launchctl(&["kickstart", "-k", target.as_str()])
     }
 
-    pub fn stop_windows_service(name: &str) -> Result<(), String> {
+    pub fn stop_service(name: &str) -> Result<(), String> {
         let target = domain_target(name);
         run_launchctl(&["kill", "SIGTERM", target.as_str()])
     }
 
-    pub fn restart_windows_service(name: &str) -> Result<(), String> {
+    pub fn restart_service(name: &str) -> Result<(), String> {
         let target = domain_target(name);
         run_launchctl(&["kickstart", "-k", target.as_str()])
     }

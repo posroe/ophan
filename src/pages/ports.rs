@@ -1,6 +1,6 @@
 use gpui_kit::{
-    AnyElement, ClipboardItem, Context, InteractiveElement as _, IntoElement,
-    ParentElement as _, SharedString, StatefulInteractiveElement as _, Styled as _,
+    AnyElement, ClipboardItem, Context, InteractiveElement as _, IntoElement, ParentElement as _,
+    SharedString, StatefulInteractiveElement as _, Styled as _,
     component::{
         ActiveTheme as _, Disableable as _, Sizable as _, StyledExt as _, WindowExt as _,
         button::{Button, ButtonVariants as _},
@@ -13,22 +13,18 @@ use gpui_kit::{
 };
 
 use crate::app::OphanApp;
-use crate::components::spec_strip::{SpecCell, render_spec_strip};
+use crate::components::ui::{SpecCell, render_spec_strip};
 use crate::infra::ports::{
     NetworkPortEntry, PortFilter, PortSortKey, filtered_and_sorted_port_indices,
 };
-use crate::infra::telemetry::SortDir;
-use crate::infra::win_proc::is_protected_pid;
+use crate::infra::process_control::is_protected_pid;
+use crate::infra::sort::SortDir;
 use crate::pages::{Workspace, render_unsupported};
 use crate::styles::motion::LayoutTier;
 use crate::styles::theme::OphanColors;
 
 /// Workspace 4: Edge-to-edge Cardless Active TCP/UDP Ports & Connections Explorer.
-pub fn render_ports(
-    app: &OphanApp,
-    tier: LayoutTier,
-    cx: &mut Context<OphanApp>,
-) -> AnyElement {
+pub fn render_ports(app: &OphanApp, tier: LayoutTier, cx: &mut Context<OphanApp>) -> AnyElement {
     let colors = OphanColors::current(cx);
     if !crate::infra::platform::capabilities().ports {
         return render_unsupported("Ports", &colors);
@@ -326,19 +322,9 @@ pub fn render_ports(
                 .text_color(colors.muted_foreground)
                 .child(sort_header("Port", PortSortKey::Port, Some(px(82.0))))
                 .child(sort_header("Proto", PortSortKey::Protocol, Some(px(64.0))))
-                .child(
-                    div()
-                        .w(px(195.0))
-                        .flex_shrink_0()
-                        .child("Local address"),
-                )
+                .child(div().w(px(195.0)).flex_shrink_0().child("Local address"))
                 .when(!compact, |this| {
-                    this.child(
-                        div()
-                            .w(px(195.0))
-                            .flex_shrink_0()
-                            .child("Remote address"),
-                    )
+                    this.child(div().w(px(195.0)).flex_shrink_0().child("Remote address"))
                 })
                 .child(sort_header("State", PortSortKey::State, Some(px(108.0))))
                 .child(sort_header("Process", PortSortKey::Process, None))
