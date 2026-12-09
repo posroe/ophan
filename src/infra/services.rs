@@ -164,7 +164,6 @@ pub fn services_available() -> bool {
     platform::services_available()
 }
 
-#[cfg(any(test, target_os = "linux"))]
 fn map_systemctl_state(active: &str) -> ServiceState {
     match active {
         "active" => ServiceState::Running,
@@ -175,8 +174,7 @@ fn map_systemctl_state(active: &str) -> ServiceState {
 }
 
 /// Parses `systemctl list-units --type=service --all --plain --no-legend`.
-#[cfg(any(test, target_os = "linux"))]
-fn parse_systemctl_units(text: &str) -> Vec<ServiceEntry> {
+pub fn parse_systemctl_units(text: &str) -> Vec<ServiceEntry> {
     text.lines()
         .filter_map(|line| {
             let mut parts = line.split_whitespace();
@@ -201,8 +199,7 @@ fn parse_systemctl_units(text: &str) -> Vec<ServiceEntry> {
 }
 
 /// Parses `launchctl list` output (PID, Status, Label).
-#[cfg(any(test, target_os = "macos"))]
-fn parse_launchctl_list(text: &str) -> Vec<ServiceEntry> {
+pub fn parse_launchctl_list(text: &str) -> Vec<ServiceEntry> {
     text.lines()
         .filter_map(|line| {
             let mut parts = line.split_whitespace();
@@ -651,41 +648,5 @@ mod platform {
     pub fn restart_service(name: &str) -> Result<(), String> {
         let target = domain_target(name);
         run_launchctl(&["kickstart", "-k", target.as_str()])
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn parses_systemctl_list_units() {
-        let text = "\
-ssh.service loaded active running OpenBSD Secure Shell server
-cron.service loaded inactive dead Regular background program processing daemon
-broken.service loaded failed failed Something broke
-";
-        let rows = parse_systemctl_units(text);
-        assert_eq!(rows.len(), 3);
-        assert_eq!(rows[0].name, "ssh.service");
-        assert_eq!(rows[0].display_name, "OpenBSD Secure Shell server");
-        assert_eq!(rows[0].state, ServiceState::Running);
-        assert_eq!(rows[0].start_type, "systemd");
-        assert_eq!(rows[1].state, ServiceState::Stopped);
-        assert_eq!(rows[2].state, ServiceState::Stopped);
-        assert_eq!(rows[2].display_name, "Something broke");
-    }
-
-    #[test]
-    fn parses_launchctl_list_header_and_agents() {
-        let text = "PID\tStatus\tLabel\n123\t0\tcom.example.running\n-\t0\tcom.example.idle\n";
-        let rows = parse_launchctl_list(text);
-        assert_eq!(rows.len(), 2);
-        assert_eq!(rows[0].name, "com.example.running");
-        assert_eq!(rows[0].state, ServiceState::Running);
-        assert_eq!(rows[0].pid, Some(123));
-        assert_eq!(rows[1].state, ServiceState::Stopped);
-        assert_eq!(rows[1].pid, None);
-        assert_eq!(rows[1].start_type, "launchd");
     }
 }

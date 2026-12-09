@@ -217,19 +217,17 @@ pub fn collect_startup_apps(icon_cache: &mut AppIconCache) -> Vec<StartupAppEntr
     platform::collect_startup_apps(icon_cache)
 }
 
-#[cfg(any(test, target_os = "linux"))]
 #[derive(Debug, Clone, PartialEq, Eq)]
-struct DesktopEntry {
-    name: Option<String>,
-    exec: Option<String>,
-    icon: Option<String>,
-    hidden: bool,
-    gnome_enabled: Option<bool>,
+pub struct DesktopEntry {
+    pub name: Option<String>,
+    pub exec: Option<String>,
+    pub icon: Option<String>,
+    pub hidden: bool,
+    pub gnome_enabled: Option<bool>,
 }
 
 /// Parses the `[Desktop Entry]` group of a freedesktop autostart file.
-#[cfg(any(test, target_os = "linux"))]
-fn parse_desktop_entry(text: &str) -> Option<DesktopEntry> {
+pub fn parse_desktop_entry(text: &str) -> Option<DesktopEntry> {
     let mut entry = DesktopEntry {
         name: None,
         exec: None,
@@ -274,15 +272,13 @@ fn parse_desktop_entry(text: &str) -> Option<DesktopEntry> {
     }
 }
 
-#[cfg(any(test, target_os = "macos"))]
 #[derive(Debug, Clone, PartialEq, Eq)]
-struct LaunchAgentEntry {
-    label: Option<String>,
-    command: Option<String>,
-    disabled: bool,
+pub struct LaunchAgentEntry {
+    pub label: Option<String>,
+    pub command: Option<String>,
+    pub disabled: bool,
 }
 
-#[cfg(any(test, target_os = "macos"))]
 fn xml_unescape(raw: &str) -> String {
     raw.replace("&lt;", "<")
         .replace("&gt;", ">")
@@ -291,7 +287,6 @@ fn xml_unescape(raw: &str) -> String {
         .replace("&amp;", "&")
 }
 
-#[cfg(any(test, target_os = "macos"))]
 fn plist_string(text: &str, key: &str) -> Option<String> {
     let needle = format!("<key>{key}</key>");
     let idx = text.find(&needle)? + needle.len();
@@ -301,7 +296,6 @@ fn plist_string(text: &str, key: &str) -> Option<String> {
     Some(xml_unescape(&rest[start..end]))
 }
 
-#[cfg(any(test, target_os = "macos"))]
 fn plist_first_array_string(text: &str) -> Option<String> {
     let idx = text.find("<key>ProgramArguments</key>")?;
     let rest = &text[idx..];
@@ -312,7 +306,6 @@ fn plist_first_array_string(text: &str) -> Option<String> {
     Some(xml_unescape(&rest[start..end]))
 }
 
-#[cfg(any(test, target_os = "macos"))]
 fn plist_bool(text: &str, key: &str) -> bool {
     let needle = format!("<key>{key}</key>");
     let Some(idx) = text.find(&needle) else {
@@ -323,8 +316,7 @@ fn plist_bool(text: &str, key: &str) -> bool {
 }
 
 /// Extracts the fields Ophan needs from a launchd property list.
-#[cfg(any(test, target_os = "macos"))]
-fn parse_launch_agent_plist(text: &str) -> LaunchAgentEntry {
+pub fn parse_launch_agent_plist(text: &str) -> LaunchAgentEntry {
     let command = plist_first_array_string(text).or_else(|| plist_string(text, "Program"));
     LaunchAgentEntry {
         label: plist_string(text, "Label"),
@@ -889,78 +881,5 @@ mod platform {
 
     pub fn set_startup_app_enabled(_entry: &StartupAppEntry, _enabled: bool) -> Result<(), String> {
         Err("Startup entries are read-only on macOS".into())
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn parses_desktop_entry_and_ignores_localized_names() {
-        let text = "[Desktop Entry]\nType=Application\nName=Test App\nName[th]=แอปทดสอบ\nExec=/usr/bin/test --flag %U\nIcon=test\nHidden=false\nX-GNOME-Autostart-enabled=true\n\n[Desktop Action new]\nName=New Window\nExec=/usr/bin/test --new\n";
-        let entry = parse_desktop_entry(text).unwrap();
-        assert_eq!(entry.name.as_deref(), Some("Test App"));
-        assert_eq!(entry.exec.as_deref(), Some("/usr/bin/test --flag %U"));
-        assert_eq!(entry.icon.as_deref(), Some("test"));
-        assert!(!entry.hidden);
-        assert_eq!(entry.gnome_enabled, Some(true));
-    }
-
-    #[test]
-    fn desktop_entry_hidden_or_gnome_disabled_is_disabled() {
-        let hidden = parse_desktop_entry("[Desktop Entry]\nName=X\nExec=x\nHidden=true\n").unwrap();
-        assert!(hidden.hidden);
-        let gnome = parse_desktop_entry(
-            "[Desktop Entry]\nName=X\nExec=x\nX-GNOME-Autostart-enabled=false\n",
-        )
-        .unwrap();
-        assert_eq!(gnome.gnome_enabled, Some(false));
-    }
-
-    #[test]
-    fn rejects_desktop_text_without_entry_keys() {
-        assert!(parse_desktop_entry("[Desktop Entry]\nType=Application\n").is_none());
-        assert!(parse_desktop_entry("garbage").is_none());
-    }
-
-    #[test]
-    fn parses_launch_agent_plist() {
-        let text = r#"<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-    <key>Label</key>
-    <string>com.example.agent</string>
-    <key>ProgramArguments</key>
-    <array>
-        <string>/usr/local/bin/agent</string>
-        <string>--background</string>
-    </array>
-    <key>RunAtLoad</key>
-    <true/>
-    <key>Disabled</key>
-    <false/>
-</dict>
-</plist>"#;
-        let entry = parse_launch_agent_plist(text);
-        assert_eq!(entry.label.as_deref(), Some("com.example.agent"));
-        assert_eq!(entry.command.as_deref(), Some("/usr/local/bin/agent"));
-        assert!(!entry.disabled);
-    }
-
-    #[test]
-    fn launch_agent_program_and_disabled_flag() {
-        let text = r#"<plist><dict>
-    <key>Label</key><string>com.example.legacy</string>
-    <key>Program</key><string>/Applications/Thing.app/Contents/MacOS/Thing</string>
-    <key>Disabled</key><true/>
-</dict></plist>"#;
-        let entry = parse_launch_agent_plist(text);
-        assert_eq!(
-            entry.command.as_deref(),
-            Some("/Applications/Thing.app/Contents/MacOS/Thing")
-        );
-        assert!(entry.disabled);
     }
 }

@@ -3,7 +3,7 @@ use ophan::infra::sort::SortDir;
 use ophan::infra::startup::{
     StartupAppEntry, StartupFilter, StartupSortKey, StartupSource, collect_startup_apps,
     encode_startup_approved_bytes, extract_executable_path, filtered_and_sorted_startup_indices,
-    parse_startup_approved_enabled,
+    parse_desktop_entry, parse_launch_agent_plist, parse_startup_approved_enabled,
 };
 
 #[test]
@@ -115,4 +115,71 @@ fn enumerates_windows_startup_apps_without_panicking() {
         assert!(!entry.name.is_empty());
         assert!(!entry.id.is_empty());
     }
+}
+
+#[test]
+fn parses_desktop_entry_and_ignores_localized_names() {
+    let text = "[Desktop Entry]\nType=Application\nName=Test App\nName[th]=แอปทดสอบ\nExec=/usr/bin/test --flag %U\nIcon=test\nHidden=false\nX-GNOME-Autostart-enabled=true\n\n[Desktop Action new]\nName=New Window\nExec=/usr/bin/test --new\n";
+    let entry = parse_desktop_entry(text).unwrap();
+    assert_eq!(entry.name.as_deref(), Some("Test App"));
+    assert_eq!(entry.exec.as_deref(), Some("/usr/bin/test --flag %U"));
+    assert_eq!(entry.icon.as_deref(), Some("test"));
+    assert!(!entry.hidden);
+    assert_eq!(entry.gnome_enabled, Some(true));
+}
+
+#[test]
+fn desktop_entry_hidden_or_gnome_disabled_is_disabled() {
+    let hidden = parse_desktop_entry("[Desktop Entry]\nName=X\nExec=x\nHidden=true\n").unwrap();
+    assert!(hidden.hidden);
+    let gnome =
+        parse_desktop_entry("[Desktop Entry]\nName=X\nExec=x\nX-GNOME-Autostart-enabled=false\n")
+            .unwrap();
+    assert_eq!(gnome.gnome_enabled, Some(false));
+}
+
+#[test]
+fn rejects_desktop_text_without_entry_keys() {
+    assert!(parse_desktop_entry("[Desktop Entry]\nType=Application\n").is_none());
+    assert!(parse_desktop_entry("garbage").is_none());
+}
+
+#[test]
+fn parses_launch_agent_plist() {
+    let text = r#"<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.example.agent</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/local/bin/agent</string>
+        <string>--background</string>
+    </array>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>Disabled</key>
+    <false/>
+</dict>
+</plist>"#;
+    let entry = parse_launch_agent_plist(text);
+    assert_eq!(entry.label.as_deref(), Some("com.example.agent"));
+    assert_eq!(entry.command.as_deref(), Some("/usr/local/bin/agent"));
+    assert!(!entry.disabled);
+}
+
+#[test]
+fn launch_agent_program_and_disabled_flag() {
+    let text = r#"<plist><dict>
+    <key>Label</key><string>com.example.legacy</string>
+    <key>Program</key><string>/Applications/Thing.app/Contents/MacOS/Thing</string>
+    <key>Disabled</key><true/>
+</dict></plist>"#;
+    let entry = parse_launch_agent_plist(text);
+    assert_eq!(
+        entry.command.as_deref(),
+        Some("/Applications/Thing.app/Contents/MacOS/Thing")
+    );
+    assert!(entry.disabled);
 }

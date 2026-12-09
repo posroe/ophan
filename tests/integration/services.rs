@@ -1,6 +1,7 @@
 use ophan::infra::services::{
     ServiceEntry, ServiceFilter, ServiceSortKey, ServiceState, collect_services,
     filtered_and_sorted_service_indices, map_win32_service_state, map_win32_start_type,
+    parse_launchctl_list, parse_systemctl_units,
 };
 use ophan::infra::sort::SortDir;
 
@@ -68,4 +69,35 @@ fn enumerates_live_services_without_panicking() {
         assert!(!s.name.is_empty());
         assert!(!s.display_name.is_empty());
     }
+}
+
+#[test]
+fn parses_systemctl_list_units() {
+    let text = "\
+ssh.service loaded active running OpenBSD Secure Shell server
+cron.service loaded inactive dead Regular background program processing daemon
+broken.service loaded failed failed Something broke
+";
+    let rows = parse_systemctl_units(text);
+    assert_eq!(rows.len(), 3);
+    assert_eq!(rows[0].name, "ssh.service");
+    assert_eq!(rows[0].display_name, "OpenBSD Secure Shell server");
+    assert_eq!(rows[0].state, ServiceState::Running);
+    assert_eq!(rows[0].start_type, "systemd");
+    assert_eq!(rows[1].state, ServiceState::Stopped);
+    assert_eq!(rows[2].state, ServiceState::Stopped);
+    assert_eq!(rows[2].display_name, "Something broke");
+}
+
+#[test]
+fn parses_launchctl_list_header_and_agents() {
+    let text = "PID\tStatus\tLabel\n123\t0\tcom.example.running\n-\t0\tcom.example.idle\n";
+    let rows = parse_launchctl_list(text);
+    assert_eq!(rows.len(), 2);
+    assert_eq!(rows[0].name, "com.example.running");
+    assert_eq!(rows[0].state, ServiceState::Running);
+    assert_eq!(rows[0].pid, Some(123));
+    assert_eq!(rows[1].state, ServiceState::Stopped);
+    assert_eq!(rows[1].pid, None);
+    assert_eq!(rows[1].start_type, "launchd");
 }

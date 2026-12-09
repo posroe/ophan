@@ -39,7 +39,8 @@ unrelated files in the same pull request; the diff should stay readable.
 src/
   app/          Application state and event wiring, split by feature
   components/   UI pieces grouped by workspace (tasks, telemetry) and shared (ui)
-  infra/        Platform backends and data collectors
+  infra/        Platform backends and data collectors; OS code sits in the
+                cfg-gated `platform` module inside each domain file
   layouts/      Window shell, navigation, modals, keyboard shortcuts
   pages/        One module per workspace
   styles/       Theme tokens and motion values
@@ -49,8 +50,8 @@ tests/integration/  Tests that call platform APIs against the host
 ## How to make a change
 
 - Follow the layers above. A page reads state and calls components; a component
-  renders. Platform calls belong in `infra` behind the existing `cfg`-selected
-  modules.
+  renders. Platform calls belong in `infra`, in the `#[cfg]`-gated `platform`
+  module of the domain file.
 - Keep one source of truth per value. Sampling intervals, history lengths, and
   colors already have a home; extend it instead of adding a second constant.
 - Every platform backend must at least compile for the other platforms. When a

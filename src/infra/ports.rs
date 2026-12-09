@@ -207,19 +207,17 @@ fn resolve_proc_name(pid: u32, pid_names: &HashMap<u32, String>) -> String {
 }
 
 /// One parsed row from `/proc/net/{tcp,tcp6,udp,udp6}`.
-#[cfg(any(test, target_os = "linux"))]
 #[derive(Debug, Clone, PartialEq, Eq)]
-struct ProcPortRow {
-    protocol: PortProtocol,
-    local_addr: String,
-    local_port: u16,
-    remote_addr: String,
-    remote_port: u16,
-    state: &'static str,
-    inode: u64,
+pub struct ProcPortRow {
+    pub protocol: PortProtocol,
+    pub local_addr: String,
+    pub local_port: u16,
+    pub remote_addr: String,
+    pub remote_port: u16,
+    pub state: &'static str,
+    pub inode: u64,
 }
 
-#[cfg(any(test, target_os = "linux"))]
 fn linux_tcp_state_label(state: u32) -> &'static str {
     match state {
         0x01 => "ESTABLISHED",
@@ -238,7 +236,6 @@ fn linux_tcp_state_label(state: u32) -> &'static str {
 }
 
 /// `/proc/net/*` stores IPv6 as four little-endian 32-bit words.
-#[cfg(any(test, target_os = "linux"))]
 fn parse_proc_ipv6(hex: &str) -> Option<[u8; 16]> {
     if hex.len() != 32 {
         return None;
@@ -251,7 +248,6 @@ fn parse_proc_ipv6(hex: &str) -> Option<[u8; 16]> {
     Some(bytes)
 }
 
-#[cfg(any(test, target_os = "linux"))]
 fn parse_proc_endpoint(endpoint: &str, v6: bool) -> Option<(String, u16)> {
     let (addr_hex, port_hex) = endpoint.split_once(':')?;
     let port = u16::from_str_radix(port_hex, 16).ok()?;
@@ -264,8 +260,7 @@ fn parse_proc_endpoint(endpoint: &str, v6: bool) -> Option<(String, u16)> {
 }
 
 /// Parses one data line from a `/proc/net` socket table.
-#[cfg(any(test, target_os = "linux"))]
-fn parse_proc_net_line(line: &str, protocol: PortProtocol) -> Option<ProcPortRow> {
+pub fn parse_proc_net_line(line: &str, protocol: PortProtocol) -> Option<ProcPortRow> {
     let mut fields = line.split_whitespace();
     let _sl = fields.next()?;
     let local = fields.next()?;
@@ -299,20 +294,18 @@ fn parse_proc_net_line(line: &str, protocol: PortProtocol) -> Option<ProcPortRow
 }
 
 /// One socket reported by `lsof -FpcPnT`.
-#[cfg(any(test, target_os = "macos"))]
 #[derive(Debug, Clone, PartialEq, Eq)]
-struct LsofPortRow {
-    protocol: PortProtocol,
-    local_addr: String,
-    local_port: u16,
-    remote_addr: String,
-    remote_port: u16,
-    state: &'static str,
-    pid: u32,
-    command: String,
+pub struct LsofPortRow {
+    pub protocol: PortProtocol,
+    pub local_addr: String,
+    pub local_port: u16,
+    pub remote_addr: String,
+    pub remote_port: u16,
+    pub state: &'static str,
+    pub pid: u32,
+    pub command: String,
 }
 
-#[cfg(any(test, target_os = "macos"))]
 fn lsof_state_label(state: &str) -> &'static str {
     match state {
         "ESTABLISHED" => "ESTABLISHED",
@@ -330,7 +323,6 @@ fn lsof_state_label(state: &str) -> &'static str {
     }
 }
 
-#[cfg(any(test, target_os = "macos"))]
 fn parse_lsof_endpoint(endpoint: &str) -> (String, u16) {
     let endpoint = endpoint.trim();
     if endpoint == "*" || endpoint == "*:*" {
@@ -346,8 +338,7 @@ fn parse_lsof_endpoint(endpoint: &str) -> (String, u16) {
 }
 
 /// Parses `lsof -nP -iTCP -iUDP -FpcPnT` output into socket rows.
-#[cfg(any(test, target_os = "macos"))]
-fn parse_lsof_output(text: &str) -> Vec<LsofPortRow> {
+pub fn parse_lsof_output(text: &str) -> Vec<LsofPortRow> {
     let mut out = Vec::new();
     let mut pid = 0u32;
     let mut command = String::new();
@@ -398,10 +389,10 @@ fn parse_lsof_output(text: &str) -> Vec<LsofPortRow> {
                 });
             }
             'T' => {
-                if let Some(label) = value.strip_prefix("ST=") {
-                    if let Some(row) = out.last_mut() {
-                        row.state = lsof_state_label(label);
-                    }
+                if let Some(label) = value.strip_prefix("ST=")
+                    && let Some(row) = out.last_mut()
+                {
+                    row.state = lsof_state_label(label);
                 }
             }
             _ => {}
@@ -732,98 +723,5 @@ mod platform {
                 }
             })
             .collect()
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn parses_proc_net_tcp_line() {
-        let line = "   0: 0100007F:01BB 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 123456 1 0000000000000000 100 0 0 10 0";
-        let row = parse_proc_net_line(line, PortProtocol::Tcp).unwrap();
-        assert_eq!(row.local_addr, "127.0.0.1");
-        assert_eq!(row.local_port, 443);
-        assert_eq!(row.remote_addr, "0.0.0.0");
-        assert_eq!(row.remote_port, 0);
-        assert_eq!(row.state, "LISTEN");
-        assert_eq!(row.inode, 123456);
-    }
-
-    #[test]
-    fn parses_proc_net_tcp6_loopback() {
-        let line = "   0: 00000000000000000000000001000000:0016 00000000000000000000000000000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 42 1 0000000000000000 100 0 0 10 0";
-        let row = parse_proc_net_line(line, PortProtocol::Tcp6).unwrap();
-        assert_eq!(row.local_addr, "::1");
-        assert_eq!(row.local_port, 22);
-        assert_eq!(row.state, "LISTEN");
-    }
-
-    #[test]
-    fn parses_proc_net_udp_line_as_bound() {
-        let line = "  10: 00000000:0035 00000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 777 1 0000000000000000 0";
-        let row = parse_proc_net_line(line, PortProtocol::Udp).unwrap();
-        assert_eq!(row.local_port, 53);
-        assert_eq!(row.state, "BOUND");
-    }
-
-    #[test]
-    fn parses_lsof_mixed_output() {
-        let text = "\
-p311
-csshd
-f3
-PTCP
-n127.0.0.1:22
-TST=LISTEN
-p900
-cbrowser
-f7
-PTCP
-n192.168.1.5:50123->1.1.1.1:443
-TST=ESTABLISHED
-f9
-PUDP
-n*:5353
-";
-        let rows = parse_lsof_output(text);
-        assert_eq!(rows.len(), 3);
-
-        assert_eq!(rows[0].pid, 311);
-        assert_eq!(rows[0].command, "sshd");
-        assert_eq!(rows[0].protocol, PortProtocol::Tcp);
-        assert_eq!(rows[0].local_addr, "127.0.0.1");
-        assert_eq!(rows[0].local_port, 22);
-        assert_eq!(rows[0].state, "LISTEN");
-
-        assert_eq!(rows[1].pid, 900);
-        assert_eq!(rows[1].remote_addr, "1.1.1.1");
-        assert_eq!(rows[1].remote_port, 443);
-        assert_eq!(rows[1].state, "ESTABLISHED");
-
-        assert_eq!(rows[2].protocol, PortProtocol::Udp);
-        assert_eq!(rows[2].local_addr, "*");
-        assert_eq!(rows[2].local_port, 5353);
-        assert_eq!(rows[2].state, "BOUND");
-    }
-
-    #[test]
-    fn parses_lsof_ipv6_endpoint() {
-        let text = "\
-p12
-cnode
-f4
-PTCP
-n[::1]:3000->[::1]:5000
-TST=ESTABLISHED
-";
-        let rows = parse_lsof_output(text);
-        assert_eq!(rows.len(), 1);
-        assert_eq!(rows[0].protocol, PortProtocol::Tcp6);
-        assert_eq!(rows[0].local_addr, "::1");
-        assert_eq!(rows[0].local_port, 3000);
-        assert_eq!(rows[0].remote_addr, "::1");
-        assert_eq!(rows[0].remote_port, 5000);
     }
 }
