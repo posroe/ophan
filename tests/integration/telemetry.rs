@@ -1,10 +1,10 @@
 use std::collections::{HashMap, HashSet};
 
-use ophan::infra::sort::SortDir;
-use ophan::infra::telemetry::{
+use ophan::features::telemetry::{
     FlightRecorder, ProcessEntry, ProcessFilterMode, ProcessSortKey, ProcessViewMode,
     SystemSnapshot, TelemetryHistory, build_display_rows,
 };
+use ophan::shared::sort::SortDir;
 
 fn sample_proc(
     pid: u32,

@@ -1,5 +1,5 @@
 use gpui_kit::{Hsla, Rgba};
-use ophan::styles::theme::OphanColors;
+use ophan::shared::styles::theme::OphanColors;
 
 /// Computes the WCAG 2.1 contrast ratio between a foreground and background color.
 fn wcag_contrast_ratio(fg: Hsla, bg: Hsla) -> f32 {
@@ -38,10 +38,18 @@ fn assert_mode_wcag_aa(c: &OphanColors, mode_name: &str) {
         ("foreground on background", c.foreground, c.background),
         ("foreground on surface", c.foreground, c.surface),
         ("foreground on sidebar", c.foreground, c.sidebar),
-        ("secondary_text on background", c.secondary_text, c.background),
+        (
+            "secondary_text on background",
+            c.secondary_text,
+            c.background,
+        ),
         ("secondary_text on surface", c.secondary_text, c.surface),
         ("secondary_text on sidebar", c.secondary_text, c.sidebar),
-        ("muted_foreground on background", c.muted_foreground, c.background),
+        (
+            "muted_foreground on background",
+            c.muted_foreground,
+            c.background,
+        ),
         ("muted_foreground on surface", c.muted_foreground, c.surface),
         ("muted_foreground on sidebar", c.muted_foreground, c.sidebar),
         ("primary on background", c.primary, c.background),

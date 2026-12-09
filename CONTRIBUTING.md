@@ -37,21 +37,23 @@ unrelated files in the same pull request; the diff should stay readable.
 
 ```
 src/
-  app/          Application state and event wiring, split by feature
-  components/   UI pieces grouped by workspace (tasks, telemetry) and shared (ui)
-  infra/        Platform backends and data collectors; OS code sits in the
-                cfg-gated `platform` module inside each domain file
-  layouts/      Window shell, navigation, modals, keyboard shortcuts
-  pages/        One module per workspace
-  styles/       Theme tokens and motion values
+  app/          OphanApp entity, window shell, chrome, modals, keyboard shortcuts
+  features/     One module per workspace, each with state.rs (actions),
+                data.rs (collection/backends), view.rs (rendering), and
+                components/ where the workspace has its own widgets
+  shared/       Cross-cutting code: platform backends, formatting, paths,
+                styles, and reusable ui widgets
 tests/integration/  Tests that call platform APIs against the host
 ```
 
+Each feature's OS-specific code sits in the `#[cfg]`-gated `platform` module of
+its `data.rs`; shared backends do the same in `shared/`.
+
 ## How to make a change
 
-- Follow the layers above. A page reads state and calls components; a component
-  renders. Platform calls belong in `infra`, in the `#[cfg]`-gated `platform`
-  module of the domain file.
+- Follow the layers above. A feature view reads state and calls components; a
+  component renders. Platform calls belong in the feature's `data.rs` or in
+  `shared/`, inside the `#[cfg]`-gated `platform` module.
 - Keep one source of truth per value. Sampling intervals, history lengths, and
   colors already have a home; extend it instead of adding a second constant.
 - Every platform backend must at least compile for the other platforms. When a

@@ -1,10 +1,10 @@
-use ophan::infra::app_icon::AppIconCache;
-use ophan::infra::sort::SortDir;
-use ophan::infra::startup::{
+use ophan::features::startup::{
     StartupAppEntry, StartupFilter, StartupSortKey, StartupSource, collect_startup_apps,
     encode_startup_approved_bytes, extract_executable_path, filtered_and_sorted_startup_indices,
     parse_desktop_entry, parse_launch_agent_plist, parse_startup_approved_enabled,
 };
+use ophan::shared::app_icon::AppIconCache;
+use ophan::shared::sort::SortDir;
 
 #[test]
 fn filters_and_sorts_startup_entries() {

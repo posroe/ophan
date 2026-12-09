@@ -194,12 +194,9 @@ Both are created on the first save. Deleting the folder restores the default con
 
 ```
 src/
-  app.rs          Application state and event wiring
-  components/     Shared UI pieces such as the process table, graphs, and channel rail
-  infra/          Platform backends and data collectors: telemetry, gpu, ports, services, startup
-  layouts/        Window shell, navigation bar, and modals
-  pages/          Screens for each workspace
-  styles/         Theme and motion values
+  app/            OphanApp entity, window shell, chrome, modals, and shortcuts
+  features/       One module per workspace with state, data, and view files
+  shared/         Platform backends, formatting, styles, and reusable UI widgets
 tests/integration/  Windows API and hardware tests
 ```
 

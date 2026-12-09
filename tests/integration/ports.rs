@@ -1,17 +1,17 @@
 use std::collections::HashMap;
 
-use ophan::infra::ports::{
+use ophan::features::ports::{
     NetworkPortEntry, PortFilter, PortProtocol, PortSortKey, collect_network_ports,
     filtered_and_sorted_port_indices, format_ipv4_from_u32, format_port_from_net_u32,
-    parse_lsof_output, parse_proc_net_line, tcp_state_label,
+    format_tcp_state, parse_lsof_output, parse_proc_net_line,
 };
-use ophan::infra::sort::SortDir;
+use ophan::shared::sort::SortDir;
 
 #[test]
 fn decodes_tcp_states_ipv4_and_network_ports() {
-    assert_eq!(tcp_state_label(2), "LISTEN");
-    assert_eq!(tcp_state_label(5), "ESTABLISHED");
-    assert_eq!(tcp_state_label(11), "TIME_WAIT");
+    assert_eq!(format_tcp_state(2), "LISTEN");
+    assert_eq!(format_tcp_state(5), "ESTABLISHED");
+    assert_eq!(format_tcp_state(11), "TIME_WAIT");
 
     // 127.0.0.1 in network byte order
     let loopback_raw = u32::from_ne_bytes([127, 0, 0, 1]);

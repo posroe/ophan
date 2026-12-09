@@ -1,4 +1,4 @@
-use ophan::infra::format::*;
+use ophan::shared::format::*;
 
 #[test]
 fn formats_byte_scales() {

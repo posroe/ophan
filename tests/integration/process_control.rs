@@ -1,4 +1,4 @@
-use ophan::infra::process_control::process_tree_order;
+use ophan::shared::process_control::build_process_tree_order;
 
 #[test]
 fn tree_order_is_descendants_first() {
@@ -9,7 +9,7 @@ fn tree_order_is_descendants_first() {
         (13, Some(10)),
         (20, None),
     ];
-    let order = process_tree_order(10, &procs);
+    let order = build_process_tree_order(10, &procs);
     assert_eq!(order.len(), 4);
     assert_eq!(order.last(), Some(&10));
     let pos = |pid: u32| order.iter().position(|p| *p == pid).unwrap();
@@ -22,5 +22,5 @@ fn tree_order_is_descendants_first() {
 #[test]
 fn tree_order_survives_cycles_and_self_parents() {
     let procs = [(1, Some(1)), (2, Some(3)), (3, Some(2)), (4, Some(1))];
-    assert_eq!(process_tree_order(1, &procs), vec![4, 1]);
+    assert_eq!(build_process_tree_order(1, &procs), vec![4, 1]);
 }

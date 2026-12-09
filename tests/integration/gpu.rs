@@ -1,4 +1,4 @@
-use ophan::infra::gpu::{
+use ophan::shared::gpu::{
     GpuMonitor, parse_gpu_instance_engine, parse_gpu_instance_luid, parse_gpu_instance_pid,
 };
 

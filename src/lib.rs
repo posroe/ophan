@@ -1,19 +1,13 @@
 //! Ophan — cross-platform system monitoring and management, rendered with GPUI.
 //!
 //! Layer map:
-//! - [`infra`]: host data and OS backends. No GPUI view code beyond icon images.
-//! - [`app`]: the `OphanApp` entity. State plus actions, split by workspace.
-//! - [`pages`]: one renderer per workspace, assembled from components and layouts.
-//! - [`components`]: reusable widgets such as the process table and graphs.
-//! - [`layouts`]: window chrome, shell, modal dialogs, and keyboard bindings.
-//! - [`styles`]: theme tokens, motion constants, and responsive layout tiers.
+//! - [`shared`]: host backends, formatting, styles, and widgets used by every feature.
+//! - [`features`]: one module per workspace, each with its own state, data, and view.
+//! - [`app`]: the `OphanApp` entity, window shell, chrome, and modal dialogs.
 //!
-//! Dependencies point downward: pages and layouts use `app` and `infra`; `infra`
-//! never renders a page; `styles` is shared by everything.
+//! Dependencies point inward: `app` assembles features, features use `shared`, and
+//! `shared` never reaches back into a feature's view.
 
 pub mod app;
-pub mod components;
-pub mod infra;
-pub mod layouts;
-pub mod pages;
-pub mod styles;
+pub mod features;
+pub mod shared;

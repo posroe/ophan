@@ -14,34 +14,37 @@ use gpui_kit::{
     },
 };
 
-use crate::infra::app_icon::{AppIconCache, apply_windows_window_icon, load_ophan_app_icon};
-use crate::infra::memory_optimizer::{
+use crate::features::memory::{
     AutoOptimizeConfig, MemoryOptimizer, OptimizeOptions, OptimizeReport, OptimizeTrigger,
 };
-use crate::infra::ports::{NetworkPortEntry, PortFilter, PortSortKey, collect_network_ports};
-use crate::infra::process_control::{
-    ProcessAffinityInfo, ProcessPriority, get_priority_class, get_process_affinity,
+use crate::features::ports::{NetworkPortEntry, PortFilter, PortSortKey, collect_network_ports};
+use crate::features::services::{ServiceEntry, ServiceFilter, ServiceSortKey, collect_services};
+use crate::features::settings::AppSettings;
+use crate::features::startup::{
+    StartupAppEntry, StartupFilter, StartupSortKey, collect_startup_apps,
 };
-use crate::infra::services::{ServiceEntry, ServiceFilter, ServiceSortKey, collect_services};
-use crate::infra::settings::AppSettings;
-use crate::infra::sort::SortDir;
-use crate::infra::startup::{StartupAppEntry, StartupFilter, StartupSortKey, collect_startup_apps};
-use crate::infra::telemetry::{
+use crate::features::telemetry::{
     DisplayProcessRow, FlightRecorder, FlightTraceDocument, ProcessEntry, ProcessFilterMode,
     ProcessSortKey, ProcessViewMode, SavedTraceMeta, SystemSnapshot, TelemetryCollector,
     TelemetryHistory, build_display_rows, list_saved_traces,
 };
-use crate::pages::{MemoryLabTab, SystemSection, TelemetryChannel, Workspace};
-use crate::styles::motion::RefreshRate;
-use crate::styles::theme::apply_ophan_theme;
+use crate::features::{memory::MemoryLabTab, system::SystemSection, telemetry::TelemetryChannel};
+use crate::shared::app_icon::{AppIconCache, apply_windows_window_icon, load_ophan_app_icon};
+use crate::shared::process_control::{
+    ProcessAffinityInfo, ProcessPriority, get_priority_class, get_process_affinity,
+};
+use crate::shared::sort::SortDir;
+use crate::shared::styles::motion::RefreshRate;
+use crate::shared::styles::theme::apply_ophan_theme;
 
-mod optimizer;
-mod ports;
-mod services;
-mod settings;
-mod startup;
-mod tasks;
-mod traces;
+mod footer_bar;
+pub mod modals;
+pub mod navigation;
+mod shell;
+mod shortcuts;
+mod title_nav;
+
+pub use navigation::Workspace;
 
 pub struct OphanApp {
     collector: Arc<Mutex<TelemetryCollector>>,
@@ -107,7 +110,7 @@ pub struct OphanApp {
     pub(crate) startup_sort_key: StartupSortKey,
     pub(crate) startup_sort_dir: SortDir,
     pub(crate) selected_startup_id: Option<String>,
-    startup_icon_cache: AppIconCache,
+    pub(crate) startup_icon_cache: AppIconCache,
 
     pub(crate) opt_options: OptimizeOptions,
     pub(crate) auto_opt: AutoOptimizeConfig,
@@ -117,7 +120,7 @@ pub struct OphanApp {
     pub(crate) last_opt_report: Option<OptimizeReport>,
     pub(crate) opt_history: Vec<OptimizeReport>,
     pub(crate) session_freed_bytes: i64,
-    last_auto_opt_at: Option<Instant>,
+    pub(crate) last_auto_opt_at: Option<Instant>,
 }
 impl OphanApp {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
@@ -330,7 +333,7 @@ impl OphanApp {
             recorder: FlightRecorder::default(),
             active_workspace: Workspace::Tasks,
             telemetry_channel: TelemetryChannel::Cpu,
-            system_section: if crate::infra::platform::capabilities().memory_optimizer {
+            system_section: if crate::shared::platform::capabilities().memory_optimizer {
                 SystemSection::Memory
             } else {
                 SystemSection::Traces
@@ -479,7 +482,7 @@ impl Focusable for OphanApp {
 
 impl Render for OphanApp {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        crate::layouts::shell::render_shell(self, window, cx)
+        crate::app::shell::render_shell(self, window, cx)
     }
 }
 

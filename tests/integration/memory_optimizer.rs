@@ -1,4 +1,4 @@
-use ophan::infra::memory_optimizer::{AutoOptimizeConfig, MemoryOptimizer, OptimizeOptions};
+use ophan::features::memory::{AutoOptimizeConfig, MemoryOptimizer, OptimizeOptions};
 
 #[test]
 fn process_exclusion_matches_case_and_extension() {
@@ -18,7 +18,9 @@ fn auto_optimize_respects_threshold_cpu_idle_and_cooldown() {
         cooldown_secs: 120,
     };
 
-    assert!(MemoryOptimizer::should_auto_optimize(&cfg, 18.0, 10.0, None));
+    assert!(MemoryOptimizer::should_auto_optimize(
+        &cfg, 18.0, 10.0, None
+    ));
     assert!(!MemoryOptimizer::should_auto_optimize(
         &cfg, 30.0, 10.0, None
     ));

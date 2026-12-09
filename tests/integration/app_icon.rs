@@ -1,4 +1,4 @@
-use ophan::infra::app_icon::{AppIconCache, load_ophan_app_icon};
+use ophan::shared::app_icon::{AppIconCache, load_ophan_app_icon};
 
 #[test]
 fn extracts_explorer_exe_icon() {

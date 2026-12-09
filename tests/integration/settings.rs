@@ -1,6 +1,6 @@
-use ophan::infra::settings::AppSettings;
-use ophan::infra::telemetry::ProcessViewMode;
-use ophan::styles::motion::RefreshRate;
+use ophan::features::settings::AppSettings;
+use ophan::features::telemetry::ProcessViewMode;
+use ophan::shared::styles::motion::RefreshRate;
 
 #[test]
 fn settings_json_roundtrip_preserves_values() {
@@ -37,7 +37,10 @@ fn settings_json_fills_missing_fields_with_defaults() {
     assert!(!decoded.is_dark);
     assert_eq!(decoded.refresh_rate, defaults.refresh_rate);
     assert_eq!(decoded.default_view_mode, ProcessViewMode::Tree);
-    assert_eq!(decoded.show_footer_telemetry, defaults.show_footer_telemetry);
+    assert_eq!(
+        decoded.show_footer_telemetry,
+        defaults.show_footer_telemetry
+    );
     assert_eq!(
         decoded.opt_options.excluded_processes,
         defaults.opt_options.excluded_processes

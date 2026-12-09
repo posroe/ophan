@@ -1,9 +1,9 @@
-use ophan::infra::services::{
+use ophan::features::services::{
     ServiceEntry, ServiceFilter, ServiceSortKey, ServiceState, collect_services,
     filtered_and_sorted_service_indices, map_win32_service_state, map_win32_start_type,
     parse_launchctl_list, parse_systemctl_units,
 };
-use ophan::infra::sort::SortDir;
+use ophan::shared::sort::SortDir;
 
 #[test]
 fn maps_win32_service_states_and_start_types() {

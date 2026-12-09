@@ -7,7 +7,7 @@ use gpui_kit::{
 };
 
 use ophan::app::OphanApp;
-use ophan::styles::theme::apply_ophan_theme;
+use ophan::shared::styles::theme::apply_ophan_theme;
 
 fn main() {
     gpui_kit::application()
