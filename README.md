@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <img src=".github/assets/program.png" alt="Ophan logo">
+  <img src=".github/assets/preview.png" alt="Ophan logo">
 </p>
 
 Ophan is a system monitoring and management application for Windows, macOS, and Linux. It is written in Rust and rendered with GPUI through the gpui-kit library. Process inspection, host telemetry, network ports, services, startup entries, and system tools share a single window.
