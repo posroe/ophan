@@ -1,12 +1,8 @@
 <p align="center">
-  <img src=".github/assets/icon.png" alt="Ophan logo" width="128">
+  <img src=".github/assets/icon.png" alt="Ophan logo" width="98">
 </p>
 
 <h1 align="center">Ophan</h1>
-
-<p align="center">
-  <img src=".github/assets/program.png" alt="Ophan logo">
-</p>
 
 <p align="center">
   <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/rust-2024%20edition-orange?style=flat-square&logo=rust&logoColor=white" alt="Rust 2024 edition"></a>
@@ -14,6 +10,10 @@
   <a href="https://github.com/posroe/ophan"><img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-4d4d4d?style=flat-square" alt="Platform: Windows, macOS, and Linux"></a>
   <img src="https://img.shields.io/badge/version-0.1.0--alpha.1-blue?style=flat-square" alt="Version 0.1.0-alpha.1">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-blue?style=flat-square&logo=apache&logoColor=white" alt="License: Apache 2.0"></a>
+</p>
+
+<p align="center">
+  <img src=".github/assets/program.png" alt="Ophan logo">
 </p>
 
 Ophan is a system monitoring and management application for Windows, macOS, and Linux. It is written in Rust and rendered with GPUI through the gpui-kit library. Process inspection, host telemetry, network ports, services, startup entries, and system tools share a single window.
