@@ -149,11 +149,12 @@ To build an installer for the current platform:
 
 ```bash
 cargo install cargo-packager --locked
+cd crates/app
 cargo build --release
 cargo packager --release --formats nsis
 ```
 
-Use `--formats app,dmg` on macOS and `--formats deb` on Linux. The output is written to `dist/`.
+Use `--formats app,dmg` on macOS and `--formats deb` on Linux. The output is written to `crates/app/dist/`.
 
 ## Keyboard shortcuts
 
@@ -193,23 +194,37 @@ Both are created on the first save. Deleting the folder restores the default con
 ## Project layout
 
 ```
-src/
-  app/            OphanApp entity, window shell, chrome, modals, and shortcuts
-  features/       One module per workspace with state, data, and view files
-  shared/         Platform backends, formatting, styles, and reusable UI widgets
-tests/integration/  Windows API and hardware tests
+crates/
+  app/          ophan-app: OphanApp entity, host-trait wiring, chrome, `ophan` binary
+  core/         ophan-core: platform-independent formatting, paths, sorting
+  memory/       ophan-memory: memory optimizer state, host trait, and views
+  platform/     ophan-platform: host OS backends (platform, services, GPU, process control)
+  ports/        ophan-ports: network port discovery, state, and view
+  services/     ophan-services: service discovery and control, state, and view
+  settings/     ophan-settings: persisted preferences, settings and system views
+  startup/      ophan-startup: login item and autostart discovery, state, and view
+  system/       ophan-system: system workbench state and view
+  tasks/        ophan-tasks: process table, filters, selection, and control actions
+  telemetry/    ophan-telemetry: collection, snapshots, history, channels, and views
+  traces/       ophan-traces: flight trace recording, export, and replay views
+  ui/           ophan-ui: design system, theme, motion, widgets, icon cache
 ```
+
+Each feature crate owns its state and view behind an `XHost` trait. `app` implements
+those traits for `OphanApp` and wires the shell, so a feature only depends on what it
+actually needs.
+
+Repository root holds only the workspace manifest, docs, and repository assets.
 
 ## Testing
 
-Tests are split between unit tests for shared parsers and integration tests that call platform APIs and read data from the host machine.
+Tests are integration tests that parse fixtures and call platform APIs against the host machine.
 
 ```bash
-cargo test --lib
-cargo test --test integration
+cargo test -p ophan-app --test integration
 ```
 
-Integration tests are gated to Windows. The GitHub Actions workflow in `.github/workflows/ci.yml` runs `cargo check --all-targets` and the integration suite on `windows-latest`, `macos-latest`, and `ubuntu-latest`, so the Unix backends are compiled and the parser tests run on every push and pull request.
+Integration tests are gated to Windows. The GitHub Actions workflow in `.github/workflows/ci.yml` runs `cargo check --workspace --all-targets` and the integration suite on `windows-latest`, `macos-latest`, and `ubuntu-latest`, so the Unix backends are compiled and the parser tests run on every push and pull request.
 
 Some cases depend on hardware and session privileges, such as the number of GPU adapters or the thermal sensors exposed by the firmware.
 

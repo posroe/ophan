@@ -21,12 +21,12 @@ opt-level 2, so a debug run stays responsive.
 ## Before opening a pull request
 
 ```bash
-cargo check --all-targets
-cargo test --test integration
-cargo clippy --all-targets
+cargo check --workspace --all-targets
+cargo test -p ophan-app --test integration
+cargo clippy --workspace --all-targets
 ```
 
-`cargo check --all-targets` compiles the macOS and Linux backends through their
+`cargo check --workspace --all-targets` compiles the macOS and Linux backends through their
 `cfg`-gated modules, and CI runs it on all three platforms. CI runs the
 integration suite on Windows only, so run it locally before you push.
 
@@ -36,18 +36,34 @@ of the tree alone.
 ## Project layout
 
 ```
-src/
-  app/          OphanApp entity, window shell, chrome, modals, keyboard shortcuts
-  features/     One module per workspace, usually with state.rs (actions),
-                data.rs (collection/backends), view.rs (rendering), and
-                components/ where the workspace has its own widgets
-  shared/       Cross-cutting code: platform backends, formatting, paths,
-                styles, and reusable ui widgets
-tests/integration/  Tests that call platform APIs against the host
+crates/
+  app/          ophan-app: the application and the `ophan` binary.
+    src/
+      app/          OphanApp entity, window shell, chrome, modals, keyboard shortcuts,
+                    and one `<feature>.rs` per workspace implementing its host trait
+      shared/       Re-exports of the workspace crates plus app-local capability policy
+    tests/integration/  Tests that call platform APIs against the host
+    build.rs        Windows icon resource
+  core/         ophan-core: platform-independent formatting, paths, sorting.
+  memory/       ophan-memory: memory optimizer state, host trait, and views.
+  platform/     ophan-platform: host OS backends (platform, services, GPU, process control).
+                Must not depend on the app or on any feature.
+  ports/        ophan-ports: network port discovery, state, and view.
+  services/     ophan-services: service discovery and control, state, and view.
+  settings/     ophan-settings: persisted preferences, settings and system views.
+  startup/      ophan-startup: login item and autostart discovery, state, and view.
+  system/       ophan-system: system workbench state and view.
+  tasks/        ophan-tasks: process table, filters, selection, and control actions.
+  telemetry/    ophan-telemetry: collection, snapshots, history, channels, and views.
+  traces/       ophan-traces: flight trace recording, export, and replay views.
+  ui/           ophan-ui: design system, theme, motion, widgets, icon cache.
 ```
 
-OS-specific feature code sits in the `#[cfg]`-gated `platform` module of that
-feature's `data.rs`. Shared backends do the same in `shared/`.
+Each feature crate owns its state and view behind an `XHost` trait; the views are
+generic over that trait. `app` implements the traits for `OphanApp` in
+`crates/app/src/app/<feature>.rs` and wires the shell, so no feature reaches back
+into the app. OS-specific code sits in the `#[cfg]`-gated `platform` module of a
+backend crate, or in `crates/platform` when more than one feature needs it.
 
 ## How to make a change
 
@@ -81,7 +97,7 @@ Use Conventional Commits, matching the existing history:
 ```
 feat: add Linux startup entry editing
 fix: keep port table selection after refresh
-refactor: move the ports workspace under features/
+refactor: move the ports workspace into crates/ports
 ```
 
 Describe why the change exists, which platforms it was tested on, and anything

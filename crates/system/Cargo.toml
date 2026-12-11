@@ -1,0 +1,15 @@
+[package]
+name = "ophan-system"
+version.workspace = true
+edition.workspace = true
+description = "System workbench view: memory console, traces, preferences, and host info."
+license-file = "../../LICENSE"
+
+[dependencies]
+gpui-kit.workspace = true
+ophan-core.workspace = true
+ophan-memory.workspace = true
+ophan-platform.workspace = true
+ophan-settings.workspace = true
+ophan-traces.workspace = true
+ophan-ui.workspace = true

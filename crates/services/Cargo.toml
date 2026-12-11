@@ -1,0 +1,15 @@
+[package]
+name = "ophan-services"
+version.workspace = true
+edition.workspace = true
+description = "System service discovery and control for Ophan."
+license-file = "../../LICENSE"
+
+[dependencies]
+gpui-kit.workspace = true
+ophan-core.workspace = true
+ophan-platform.workspace = true
+ophan-ui.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys.workspace = true

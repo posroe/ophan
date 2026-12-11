@@ -1,0 +1,15 @@
+[package]
+name = "ophan-ui"
+version.workspace = true
+edition.workspace = true
+description = "Ophan's design system and reusable GPUI widgets: theme, motion, icons, graphs."
+license-file = "../../LICENSE"
+
+[dependencies]
+gpui-kit.workspace = true
+serde.workspace = true
+ophan-platform.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+image.workspace = true
+windows-sys.workspace = true

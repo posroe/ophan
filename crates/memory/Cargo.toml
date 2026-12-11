@@ -1,0 +1,16 @@
+[package]
+name = "ophan-memory"
+version.workspace = true
+edition.workspace = true
+description = "Memory optimizer backend: working-set trimming, memory detail, and stage history."
+license-file = "../../LICENSE"
+
+[dependencies]
+gpui-kit.workspace = true
+ophan-core.workspace = true
+ophan-ui.workspace = true
+serde.workspace = true
+chrono.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys.workspace = true

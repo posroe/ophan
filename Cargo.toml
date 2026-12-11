@@ -1,51 +1,33 @@
-[package]
-name = "ophan"
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+default-members = ["crates/app"]
+
+[workspace.package]
 version = "0.1.0-alpha.1"
 edition = "2024"
 
-[package.metadata.packager]
-product-name = "Ophan"
-identifier = "com.posroe.ophan"
-description = "A system monitoring and management app built with Rust and GPUI, combining processes, telemetry, network ports, services, startup programs, and memory management in a single window."
-authors = ["Ophan contributors"]
-publisher = "Ophan contributors"
-copyright = "Copyright 2026 Ophan contributors"
-license-file = "LICENSE"
-category = "Utility"
-icons = ["assets/icon.png", "assets/icon.ico"]
-out-dir = "dist"
+[workspace.dependencies]
+ophan-core = { path = "crates/core" }
+ophan-memory = { path = "crates/memory" }
+ophan-platform = { path = "crates/platform" }
+ophan-ports = { path = "crates/ports" }
+ophan-services = { path = "crates/services" }
+ophan-settings = { path = "crates/settings" }
+ophan-startup = { path = "crates/startup" }
+ophan-system = { path = "crates/system" }
+ophan-tasks = { path = "crates/tasks" }
+ophan-telemetry = { path = "crates/telemetry" }
+ophan-traces = { path = "crates/traces" }
+ophan-ui = { path = "crates/ui" }
 
-[package.metadata.packager.nsis]
-appdata-paths = ["$APPDATA/Ophan"]
-
-[package.metadata.packager.deb]
-depends = [
-    "libfontconfig1",
-    "libvulkan1",
-    "libwayland-client0",
-    "libx11-6",
-    "libx11-xcb1",
-    "libxcb1",
-    "libxkbcommon0",
-]
-
-[lib]
-test = false
-doctest = false
-
-[[bin]]
-name = "ophan"
-path = "src/main.rs"
-test = false
-
-[dependencies]
 gpui-kit = "0.12.0"
 sysinfo = "0.31.4"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 chrono = "0.4.45"
-
-[target.'cfg(windows)'.dependencies]
+libc = "0.2"
+embed-resource = "3.0.12"
 image = { version = "0.25.10", default-features = false }
 windows-sys = { version = "0.52.0", features = [
     "Win32_Foundation",
@@ -64,12 +46,6 @@ windows-sys = { version = "0.52.0", features = [
     "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
 ] }
-
-[target.'cfg(windows)'.build-dependencies]
-embed-resource = "3.0.12"
-
-[target.'cfg(unix)'.dependencies]
-libc = "0.2"
 
 [profile.dev]
 opt-level = 1

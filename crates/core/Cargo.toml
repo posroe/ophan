@@ -1,0 +1,6 @@
+[package]
+name = "ophan-core"
+version = "0.1.0-alpha.1"
+edition = "2024"
+description = "Platform-independent formatting, paths, and sorting for Ophan."
+license-file = "../../LICENSE"

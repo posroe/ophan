@@ -1,0 +1,71 @@
+[package]
+name = "ophan-app"
+version.workspace = true
+edition.workspace = true
+
+[package.metadata.packager]
+product-name = "Ophan"
+identifier = "com.posroe.ophan"
+description = "A system monitoring and management app built with Rust and GPUI, combining processes, telemetry, network ports, services, startup programs, and memory management in a single window."
+authors = ["Ophan contributors"]
+publisher = "Ophan contributors"
+copyright = "Copyright 2026 Ophan contributors"
+license-file = "../../LICENSE"
+category = "Utility"
+icons = ["assets/icon.ico"]
+out-dir = "dist"
+
+[package.metadata.packager.nsis]
+appdata-paths = ["$APPDATA/Ophan"]
+
+[package.metadata.packager.deb]
+depends = [
+    "libfontconfig1",
+    "libvulkan1",
+    "libwayland-client0",
+    "libx11-6",
+    "libx11-xcb1",
+    "libxcb1",
+    "libxkbcommon0",
+]
+
+# The app is a library so integration tests can drive it; `ophan.exe` is a thin main around it.
+[lib]
+name = "ophan_app"
+path = "src/lib.rs"
+test = false
+doctest = false
+
+[[bin]]
+name = "ophan"
+path = "src/main.rs"
+test = false
+
+[dependencies]
+gpui-kit.workspace = true
+ophan-core.workspace = true
+ophan-memory.workspace = true
+ophan-platform.workspace = true
+ophan-ports.workspace = true
+ophan-services.workspace = true
+ophan-settings.workspace = true
+ophan-startup.workspace = true
+ophan-system.workspace = true
+ophan-tasks.workspace = true
+ophan-telemetry.workspace = true
+ophan-traces.workspace = true
+ophan-ui.workspace = true
+sysinfo.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+image.workspace = true
+windows-sys.workspace = true
+
+[target.'cfg(windows)'.build-dependencies]
+embed-resource.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true

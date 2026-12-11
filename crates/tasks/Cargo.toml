@@ -1,0 +1,14 @@
+[package]
+name = "ophan-tasks"
+version.workspace = true
+edition.workspace = true
+description = "Process task workspace: filters, sorting, selection, and process controls."
+license-file = "../../LICENSE"
+
+[dependencies]
+gpui-kit.workspace = true
+ophan-core.workspace = true
+ophan-platform.workspace = true
+ophan-startup.workspace = true
+ophan-telemetry.workspace = true
+ophan-ui.workspace = true

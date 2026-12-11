@@ -1,0 +1,16 @@
+[package]
+name = "ophan-settings"
+version.workspace = true
+edition.workspace = true
+description = "Persisted Ophan preferences and the preferences/system views."
+license-file = "../../LICENSE"
+
+[dependencies]
+gpui-kit.workspace = true
+ophan-core.workspace = true
+ophan-memory.workspace = true
+ophan-platform.workspace = true
+ophan-telemetry.workspace = true
+ophan-ui.workspace = true
+serde.workspace = true
+serde_json.workspace = true

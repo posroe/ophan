@@ -45,16 +45,18 @@ jobs:
       - name: Install cargo-packager
         run: cargo install cargo-packager --locked
       - name: Build
+        working-directory: crates/app
         run: cargo build --release
       - name: Package
+        working-directory: crates/app
         run: cargo packager --release --formats ${{ matrix.formats }}
       - name: Upload
         uses: actions/upload-artifact@v4
         with:
           name: ophan-${{ matrix.os }}
-          path: dist/*
+          path: crates/app/dist/*
       - name: Publish
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/*
+          files: crates/app/dist/*

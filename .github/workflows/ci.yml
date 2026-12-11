@@ -43,7 +43,7 @@ jobs:
             libvulkan-dev
 
       - name: Check
-        run: cargo check --all-targets
+        run: cargo check --workspace --all-targets
 
   test:
     runs-on: windows-latest
@@ -56,4 +56,4 @@ jobs:
       - uses: Swatinem/rust-cache@v2
 
       - name: Integration tests
-        run: cargo test --test integration
+        run: cargo test -p ophan-app --test integration

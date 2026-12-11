@@ -1,0 +1,15 @@
+[package]
+name = "ophan-platform"
+version = "0.1.0-alpha.1"
+edition = "2024"
+description = "Host OS backends for Ophan: platform identity, service detection, GPU, and process control."
+license-file = "../../LICENSE"
+
+[dependencies]
+serde.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
